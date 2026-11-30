@@ -10,17 +10,7 @@ PostgreSQL trên Supabase. Toàn bộ nghiệp vụ và phân quyền nằm ở 
 | `02_logic.sql` | Hàm hỗ trợ, 26 hàm nghiệp vụ (RPC) gọi được từ trình duyệt, view, trigger, phân quyền thực thi hàm |
 | `03_rls.sql` | Bật RLS, quyền theo bảng/cột, chính sách theo vai trò |
 | `04_storage.sql` | Bucket `avatar-bac-si` và chính sách ảnh đại diện bác sĩ |
-| `05_mfa_admin.sql` | Bản vá cho CSDL đã cài trước: bắt buộc mã xác thực hai lớp với admin đã đăng ký TOTP (bản cài mới đã có trong `02_logic.sql`) |
-| `06_mo_ta_dich_vu_va_lich_bac_si.sql` | Bản vá cho CSDL đã cài trước: thêm `dich_vu.mo_ta` và cột `lich_lam_viec` (công khai) trong view `bac_si_cong_khai` (bản cài mới đã có trong 01, 02, 03) |
-| `07_danh_gia.sql` | Bản vá cho CSDL đã cài trước: bảng `danh_gia`, hàm `gui_danh_gia` và `an_hien_danh_gia`, view `danh_gia_cong_khai`, điểm trung bình trong `bac_si_cong_khai` (chạy sau 06; bản cài mới đã có trong 01, 02, 03) |
-| `08_email_tai_khoan.sql` | Bản vá cho CSDL đã cài trước: hàm `danh_sach_tai_khoan()` (chỉ admin) để trang Tài khoản hiện email. |
-| `09_chung_chi_bac_si.sql` | Bản vá cho CSDL đã cài trước: thêm `trinh_do`, `kinh_nghiem_nam`, `chung_chi` vào hồ sơ bác sĩ và vào view `bac_si_cong_khai`. |
-| `10_bai_viet.sql` | Bản vá cho CSDL đã cài trước: bảng `bai_viet` (tin tức do admin viết), hàm/trigger `dat_ngay_bai_viet`, chính sách RLS (khách chỉ đọc bài đã đăng, chỉ admin ghi), nhật ký thay đổi. |
-| `11_gioi_han_do_dai.sql` | Bản vá cho CSDL đã cài trước: giới hạn độ dài các cột văn bản do người dùng nhập (tên, loại, địa chỉ, ghi chú, chẩn đoán, lý do, số lô, liều dùng...), để gọi thẳng API cũng không lưu được chuỗi quá dài. Ràng buộc `NOT VALID`, không động đến dữ liệu cũ. |
-| `12_anh_dai_dien_dung_thu_muc.sql` | Bản vá cho CSDL đã cài trước: ảnh đại diện bác sĩ chỉ được trỏ vào thư mục của chính bác sĩ (chặn admin xóa nhầm ảnh bác sĩ khác) |
-| `13_chuyen_khoan_qr.sql` | Bản vá cho CSDL đã cài trước: 3 tham số tài khoản nhận chuyển khoản (`ck_*`) và hàm `thong_tin_chuyen_khoan()` cho mã VietQR trên hóa đơn (bản cài mới đã có trong 01, 02). |
-| `14_truc_tuyen.sql` | Bản vá cho CSDL đã cài trước: thêm các bảng nghiệp vụ (tin nhắn, lịch hẹn, hóa đơn, thanh toán, lịch làm việc, thú cưng, khách, kho, tài khoản, đánh giá, bài viết…) vào publication `supabase_realtime` (bản cài mới đã có trong 02). |
-| `15_hoat_dong.sql` | Bản vá cho CSDL đã cài trước: thêm hàm `hoat_dong_gan_day` (chỉ admin) trả luồng hoạt động gần đây dưới dạng câu dễ đọc, không kèm nội dung nhạy cảm (bản cài mới đã có trong 02). |
+| `patches/05_mfa_admin.sql` – `15_hoat_dong.sql` | Các bản vá cho CSDL đã cài trước (bản cài mới đã được gộp sẵn trong `01`–`04`) |
 | `test/` | Stub Supabase và các script thử cục bộ |
 
 ## Cài lên Supabase

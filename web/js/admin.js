@@ -1,6 +1,6 @@
 // Khung chung cho khu quản trị.
 Pethy.admin = (function(){
-  const { el } = Pethy;
+  const { el, homNay } = Pethy;
   const MUC = [
     {ten:'Tổng quan',href:'/admin/',nhom:'CHÍNH'},{ten:'Lịch hẹn',href:'/admin/lich-hen.html',nhom:'CHÍNH'},{ten:'Doanh thu',href:'/admin/doanh-thu.html',nhom:'CHÍNH'},
     {ten:'Tài khoản',href:'/admin/tai-khoan.html',nhom:'QUẢN LÝ'},{ten:'Dịch vụ',href:'/admin/dich-vu.html',nhom:'QUẢN LÝ'},{ten:'Lịch làm',href:'/admin/lich-lam-viec.html',nhom:'QUẢN LÝ'},{ten:'Tham số',href:'/admin/tham-so.html',nhom:'QUẢN LÝ'},
@@ -8,7 +8,6 @@ Pethy.admin = (function(){
     {ten:'Nhật ký',href:'/admin/nhat-ky.html',nhom:'HỆ THỐNG'},{ten:'Tin nhắn',href:'/admin/trao-doi.html',nhom:'HỆ THỐNG'},{ten:'Bảo mật',href:'/admin/bao-mat.html',nhom:'HỆ THỐNG'}];
   const $ = id => document.getElementById(id);
   const ngay = iso => new Date(iso).toLocaleDateString('en-GB',{timeZone:'Asia/Ho_Chi_Minh'});
-  const homNay = () => new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'});
   const VAI = {admin:'Quản trị',bac_si:'Bác sĩ',le_tan:'Lễ tân',thu_ngan:'Thu ngân',kho:'Thủ kho',chu_nuoi:'Chủ nuôi'};
   const baoLoi = m => { const p = $('loi-chung'); p.textContent = m || ''; p.hidden = !m; };
   const rong = t => el('p',{class:'nho',style:'padding:14px 0'}, t);
@@ -46,7 +45,7 @@ Pethy.admin = (function(){
     let daThay = null;
     async function tai(){
       const r = await Pethy.db.rpc('hoat_dong_gan_day', { p_gioi_han: gioiHan, p_hanh_dong: loc ? (loc.value || null) : null });
-      if (r.error) { ds.replaceChildren(el('p',{class:'loi'}, 'Không tải được hoạt động. Nếu mới cập nhật web, hãy chạy db/15_hoat_dong.sql trong Supabase.')); return; }
+      if (r.error) { ds.replaceChildren(el('p',{class:'loi'}, 'Không tải được hoạt động. Nếu mới cập nhật web, hãy chạy db/patches/15_hoat_dong.sql trong Supabase.')); return; }
       const dl = Array.isArray(r.data) ? r.data : [];
       const moi = new Set(dl.map(x => x.id));
       ds.replaceChildren(...(dl.length ? dl.map(x => el('div',{class:'hang hd-dong' + (daThay && !daThay.has(x.id) ? ' hd-moi' : '')},

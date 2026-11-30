@@ -62,7 +62,7 @@ Mục đích: kiểm tra đúng kiểu tấn công trong video, tức là kẻ l
 **Nếu bảng báo toàn "bị chặn" kể cả `cau_hinh`** thì thường là bốn file SQL chưa chạy xong hoặc chạy sai thứ tự; quay lại bước 1. Nếu trang báo lỗi mạng hoặc không hiện bảng, nhấn F12, chọn thẻ Console, chụp dòng đỏ gửi lại.
 
 ## 6. Bật xác thực hai lớp cho admin
-1. Chạy file `db/05_mfa_admin.sql` trong SQL Editor (một lần). Trước khi chạy, kiểm tra quyền đọc bảng yếu tố bằng câu `select count(*) from auth.mfa_factors;`: phải chạy được, không báo lỗi quyền.
+1. Chạy file `db/patches/05_mfa_admin.sql` trong SQL Editor (một lần). Trước khi chạy, kiểm tra quyền đọc bảng yếu tố bằng câu `select count(*) from auth.mfa_factors;`: phải chạy được, không báo lỗi quyền.
 2. Đăng nhập admin, vào **Bảo mật tài khoản**, bấm **Bật xác thực hai lớp**, quét mã QR bằng ứng dụng xác thực, nhập mã 6 số.
 3. Đăng xuất rồi đăng nhập lại: sẽ hiện ô nhập mã 6 số. Từ đây, biết mật khẩu mà không có mã thì máy chủ không công nhận quyền admin, kể cả khi gọi thẳng API.
 4. Nếu mất điện thoại: dùng SQL Editor chạy `delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'email-admin');`.

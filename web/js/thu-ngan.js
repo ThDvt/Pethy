@@ -8,7 +8,7 @@
   const PT = {tien_mat:'Tiền mặt',chuyen_khoan:'Chuyển khoản'};
   const baoLoi = m => { $('loi-chung').textContent = m || ''; $('loi-chung').hidden = !m; };
   const ngay = iso => new Date(iso).toLocaleDateString('en-GB',{timeZone:'Asia/Ho_Chi_Minh'});
-  const homNay = new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'});
+  const homNay = Pethy.homNay();
   const bay = new Date(Date.now() - 7 * 864e5).toISOString();
   const trong = (cha, noiDung) => cha.replaceChildren(...(noiDung.length ? noiDung : []));
   const rong = t => el('p',{class:'nho',style:'padding:14px 0'}, t);

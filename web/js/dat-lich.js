@@ -1,7 +1,7 @@
 (async function(){
-  const { db, el, tien, gio } = Pethy, { loiRpc, khoiDong } = Pethy.khu;
+  const { db, el, tien, gio, homNay } = Pethy, { loiRpc, khoiDong } = Pethy.khu;
   const $ = id => document.getElementById(id), vung = $('vung');
-  const DAT_HO = !!window.DAT_HO;   // lễ tân đặt hộ khách: chọn sẵn một thú cưng, lịch được xác nhận luôn
+  const DAT_HO = location.pathname.startsWith('/le-tan/');   // lễ tân đặt hộ khách: chọn sẵn một thú cưng, lịch được xác nhận luôn
   const VE = DAT_HO ? '/le-tan/khach-hang.html' : '/chu-nuoi/';
   const ngay = iso => new Date(iso).toLocaleDateString('vi-VN',{weekday:'long',day:'2-digit',month:'2-digit',timeZone:'Asia/Ho_Chi_Minh'});
   if (DAT_HO ? !await khoiDong('le_tan', 'Lễ tân', [], '/le-tan/khach-hang.html') : !await khoiDong('chu_nuoi', 'Chủ nuôi', Pethy.chuNuoi.MUC, '/chu-nuoi/dat-lich.html')) return;
@@ -12,7 +12,6 @@
   const S = { pet: DAT_HO ? thuCungId : null, dv:null, vc:null, bs:null, ngay:null, gio:null, ghiChu:'' };
   let ds = {}, soNgay = 30, tongBuoc = doiId ? 2 : 3;
 
-  const homNay = () => new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'});
   const cong = (d, n) => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return x.toLocaleDateString('en-CA'); };
   function buoc(so, tieuDe){
     const ds = [];

@@ -1,7 +1,6 @@
 (async function(){
-  const { db, el, gio } = Pethy, A = Pethy.admin, $ = A.$;
+  const { db, el, gio, TRANG_THAI: TT } = Pethy, A = Pethy.admin, $ = A.$;
   if (!await A.boot('/admin/lich-hen.html')) return;
-  const TT = { cho_xac_nhan:'Chờ xác nhận', da_xac_nhan:'Đã xác nhận', da_hoan_thanh:'Đã hoàn thành', da_huy:'Đã hủy', khong_den:'Không đến' };
   const KHOANG = { 'hom-nay':'Hôm nay', 'sap-toi':'7 ngày tới', 'thang-toi':'30 ngày tới', 'thang-qua':'30 ngày qua' };
   const cong = (d, n) => new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10) + n)).toISOString().slice(0, 10);
   const mocVN = d => new Date(d + 'T00:00:00+07:00').toISOString();

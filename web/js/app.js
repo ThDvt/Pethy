@@ -22,6 +22,8 @@
   }
   const tien = n => new Intl.NumberFormat('vi-VN').format(n) + ' đ';
   const gio = iso => new Date(iso).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'});
+  const homNay = () => new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'});
+  const TRANG_THAI = {cho_xac_nhan:'Chờ xác nhận',da_xac_nhan:'Đã xác nhận',da_hoan_thanh:'Đã hoàn thành',da_huy:'Đã hủy',khong_den:'Không đến'};
 
   // Vai trò -> trang chủ của khu vực. Trang thật sẽ được thêm dần.
   const KHU = { chu_nuoi:'/chu-nuoi/', le_tan:'/le-tan/', bac_si:'/bac-si/', thu_ngan:'/thu-ngan/', kho:'/kho/', admin:'/admin/' };
@@ -115,5 +117,5 @@
     const chay = lan => { if (dangGo() && lan < 40) { setTimeout(() => chay(lan + 1), 1500); return; } cho = false; Promise.resolve().then(fn).catch(() => {}); };
     document.addEventListener('pethy:doi', e => { if (!ds.includes(e.detail.bang) || cho) return; cho = true; chay(0); });
   };
-  window.Pethy = { khiDoi, db, thuc, el, tt, tien, gio, KHU, vaiTro, dangXuat, MAU, maSdt, xacNhan, matKhau };
+  window.Pethy = { khiDoi, db, thuc, el, tt, tien, gio, homNay, TRANG_THAI, KHU, vaiTro, dangXuat, MAU, maSdt, xacNhan, matKhau };
 })();

@@ -72,7 +72,7 @@
     if (!dsThuoc.length) return khung('Chưa có thuốc để nhập', [el('p',{class:'nho',style:'margin:0'}, 'Danh mục chưa có thuốc hay vaccine nào. Hãy thêm thuốc vào danh mục trước, sau đó quay lại nhập hàng.')], 'Thêm thuốc mới', async () => { setTimeout(moThemThuoc, 0); return null; });
     const sel = el('select',{id:'n-t'}, el('option',{value:''}, 'Chọn thuốc hoặc vaccine'), dsThuoc.map(t => el('option',{value:t.thuoc_id}, t.ten + ' (' + t.don_vi + ')')));
     if (truocId) sel.value = truocId;
-    const lo = el('input',{id:'n-lo',placeholder:'Ví dụ: LO2410A',maxlength:'40'}), han = el('input',{id:'n-h',type:'date',min:new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'})});
+    const lo = el('input',{id:'n-lo',placeholder:'Ví dụ: LO2410A',maxlength:'40'}), han = el('input',{id:'n-h',type:'date',min:Pethy.homNay()});
     const sl = el('input',{id:'n-s',placeholder:'Ví dụ: 50',inputmode:'numeric',class:'so'});
     const dv = el('span',{class:'nho',id:'n-dv'}); const capDv = () => { const t = dsThuoc.find(x => x.thuoc_id === sel.value); dv.textContent = t ? 'Tính theo ' + t.don_vi : ''; };
     sel.addEventListener('change', capDv); capDv();

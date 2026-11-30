@@ -1,12 +1,11 @@
 (async function(){
-  const { db, el, gio } = Pethy, { loiRpc, khoiDong } = Pethy.khu;
+  const { db, el, gio, TRANG_THAI: TT } = Pethy, { loiRpc, khoiDong } = Pethy.khu;
   const $ = id => document.getElementById(id);
   const MUC = [{ten:'Lịch hôm nay',href:'/le-tan/'}];
   const vt = await khoiDong('le_tan', 'Lễ tân', MUC, '/le-tan/');
   if (!vt) return;
 
-  const TT = {cho_xac_nhan:'Chờ xác nhận',da_xac_nhan:'Đã xác nhận',da_hoan_thanh:'Đã hoàn thành',da_huy:'Đã hủy',khong_den:'Không đến'};
-  const homNay = new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'});
+  const homNay = Pethy.homNay();
   const dau = new Date(homNay + 'T00:00:00+07:00'), cuoi = new Date(dau.getTime() + 864e5);
   const sdt = s => s ? s.replace(/^(\d{4})(\d{3})(\d+)$/, '$1 $2 $3') : '';
   const baoLoi = m => { $('loi-chung').textContent = m; $('loi-chung').hidden = !m; };
