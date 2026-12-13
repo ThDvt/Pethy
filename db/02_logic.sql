@@ -21,7 +21,7 @@ $$;
 
 -- Đọc tham số số nguyên trong cau_hinh; sai định dạng hoặc thiếu thì dùng mặc định.
 CREATE FUNCTION cau_hinh_so(p_khoa text, p_mac_dinh integer) RETURNS integer
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+LANGUAGE sql STABLE AS $$
   SELECT coalesce(
     (SELECT CASE WHEN c.gia_tri ~ '^[0-9]+$' THEN c.gia_tri::integer END
        FROM cau_hinh c WHERE c.khoa = p_khoa),
@@ -253,6 +253,7 @@ BEGIN
   END IF;
 
   IF v_vt = 'chu_nuoi' THEN
+    PERFORM 1 FROM chu_nuoi WHERE id = v_chu FOR UPDATE;
     SELECT count(*) INTO v_dem
       FROM lich_hen l JOIN thu_cung t ON t.id = l.thu_cung_id
      WHERE t.chu_nuoi_id = v_chu
@@ -262,6 +263,11 @@ BEGIN
       PERFORM _loi('VUOT_GIOI_HAN_LICH',
                    'Bạn đã có quá nhiều lịch chưa diễn ra, vui lòng hoàn tất hoặc hủy bớt');
     END IF;
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM lich_hen
+              WHERE thu_cung_id = p_thu_cung AND thoi_gian = p_thoi_gian AND trang_thai <> 'da_huy') THEN
+    PERFORM _loi('THU_CUNG_TRUNG_GIO', 'Thú cưng này đã có lịch hẹn vào khung giờ này');
   END IF;
 
   IF NOT EXISTS (
@@ -324,6 +330,12 @@ BEGIN
   v_bs := coalesce(p_bac_si, v_l.bac_si_id);
   IF v_bs = v_l.bac_si_id AND p_thoi_gian = v_l.thoi_gian THEN
     PERFORM _loi('KHONG_THAY_DOI', 'Giờ hẹn mới trùng với giờ hẹn hiện tại');
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM lich_hen
+              WHERE thu_cung_id = v_l.thu_cung_id AND thoi_gian = p_thoi_gian
+                AND trang_thai <> 'da_huy' AND id <> p_lich) THEN
+    PERFORM _loi('THU_CUNG_TRUNG_GIO', 'Thú cưng này đã có lịch hẹn vào khung giờ này');
   END IF;
 
   IF NOT EXISTS (
@@ -586,6 +598,15 @@ BEGIN
   END IF;
 
   SELECT id INTO v_don FROM don_thuoc WHERE ho_so_kham_id = p_ho_so;
+  -- Khóa tất cả lô thuốc liên quan theo thứ tự cố định để tránh deadlock khi hoàn kho và xuất kho đồng thời.
+  PERFORM 1 FROM lo_thuoc
+   WHERE thuoc_id IN (
+     SELECT DISTINCT c.thuoc_id FROM ct_don_thuoc c WHERE c.don_thuoc_id = v_don
+     UNION
+     SELECT DISTINCT (e->>'thuoc_id')::uuid FROM jsonb_array_elements(p_dong) e
+   )
+   ORDER BY thuoc_id, han_dung, id FOR UPDATE;
+
   IF v_don IS NULL THEN
     INSERT INTO don_thuoc (ho_so_kham_id) VALUES (p_ho_so) RETURNING id INTO v_don;
   ELSE
@@ -792,7 +813,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE
   v_l    lich_hen%ROWTYPE;
   v_hd   uuid;
-  v_tong integer;
+  v_tong bigint;
 BEGIN
   PERFORM _yeu_cau_vai_tro('thu_ngan');
   SELECT * INTO v_l FROM lich_hen WHERE id = p_lich FOR UPDATE;
@@ -858,7 +879,7 @@ CREATE FUNCTION ghi_thanh_toan(p_hoa_don uuid, p_so_tien integer, p_phuong_thuc 
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE
   v_h    hoa_don%ROWTYPE;
-  v_da   integer;
+  v_da   bigint;
   v_id   uuid;
 BEGIN
   PERFORM _yeu_cau_vai_tro('thu_ngan');
@@ -899,6 +920,9 @@ RETURNS TABLE (ngay date, so_giao_dich integer, tong_thu bigint, tien_mat bigint
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
   PERFORM _yeu_cau_vai_tro('thu_ngan');
+  IF p_tu IS NULL OR p_den IS NULL OR p_tu > p_den THEN
+    PERFORM _loi('KHOANG_NGAY_KHONG_HOP_LE', 'Khoảng ngày không hợp lệ');
+  END IF;
   RETURN QUERY
   SELECT (t.thoi_gian AT TIME ZONE 'Asia/Ho_Chi_Minh')::date,
          count(*)::integer,
@@ -906,7 +930,8 @@ BEGIN
          coalesce(sum(t.so_tien) FILTER (WHERE t.phuong_thuc = 'tien_mat'), 0)::bigint,
          coalesce(sum(t.so_tien) FILTER (WHERE t.phuong_thuc = 'chuyen_khoan'), 0)::bigint
     FROM thanh_toan t
-   WHERE (t.thoi_gian AT TIME ZONE 'Asia/Ho_Chi_Minh')::date BETWEEN p_tu AND p_den
+   WHERE t.thoi_gian >= (p_tu::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+     AND t.thoi_gian < ((p_den + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
    GROUP BY 1
    ORDER BY 1;
 END
@@ -1150,6 +1175,10 @@ BEGIN
   IF NOT FOUND THEN
     PERFORM _loi('TAI_KHOAN_KHONG_TON_TAI', 'Không tìm thấy tài khoản');
   END IF;
+  IF EXISTS (SELECT 1 FROM chu_nuoi c JOIN thu_cung t ON t.chu_nuoi_id = c.id WHERE c.tai_khoan_id = p_tai_khoan) THEN
+    PERFORM _loi('TAI_KHOAN_DA_PHAT_SINH',
+                 'Tài khoản đã có dữ liệu liên quan nên không thể xóa, hãy khóa tài khoản');
+  END IF;
   BEGIN
     DELETE FROM auth.users WHERE id = p_tai_khoan;
   EXCEPTION WHEN foreign_key_violation THEN
@@ -1335,6 +1364,10 @@ BEGIN
   ELSE
     v_cu := to_jsonb(OLD); v_row := v_cu;
   END IF;
+  IF TG_TABLE_NAME IN ('ho_so_kham', 'don_thuoc', 'ct_don_thuoc') THEN
+    v_cu  := CASE WHEN v_cu  IS NOT NULL THEN v_cu  - 'chan_doan' - 'can_nang' - 'nhiet_do' - 'ghi_chu' - 'lieu_dung' END;
+    v_moi := CASE WHEN v_moi IS NOT NULL THEN v_moi - 'chan_doan' - 'can_nang' - 'nhiet_do' - 'ghi_chu' - 'lieu_dung' END;
+  END IF;
   INSERT INTO nhat_ky (tai_khoan_id, hanh_dong, bang_tac_dong, ban_ghi_id, gia_tri_cu, gia_tri_moi)
   VALUES (CASE WHEN EXISTS (SELECT 1 FROM tai_khoan WHERE id = auth.uid()) THEN auth.uid() END,
           CASE TG_OP WHEN 'INSERT' THEN 'them' WHEN 'UPDATE' THEN 'sua' ELSE 'xoa' END,
@@ -1443,7 +1476,8 @@ BEGIN
          coalesce(sum(t.so_tien) FILTER (WHERE t.phuong_thuc = 'tien_mat'), 0)::bigint,
          coalesce(sum(t.so_tien) FILTER (WHERE t.phuong_thuc = 'chuyen_khoan'), 0)::bigint
     FROM thanh_toan t
-   WHERE (t.thoi_gian AT TIME ZONE 'Asia/Ho_Chi_Minh')::date BETWEEN p_tu AND p_den
+   WHERE t.thoi_gian >= (p_tu::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+     AND t.thoi_gian < ((p_den + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
    GROUP BY 1
    ORDER BY 1;
 END
@@ -1466,7 +1500,8 @@ BEGIN
     FROM ct_hoa_don c
     JOIN hoa_don h ON h.id = c.hoa_don_id
    WHERE h.trang_thai <> 'da_huy'
-     AND (h.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date BETWEEN p_tu AND p_den
+     AND h.created_at >= (p_tu::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+     AND h.created_at < ((p_den + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
    GROUP BY 1, 2
    ORDER BY 4 DESC, 2;
 END
@@ -1476,8 +1511,8 @@ $$;
 CREATE VIEW cong_no_hoa_don AS
 SELECT h.id AS hoa_don_id, h.lich_hen_id, h.created_at, c.ho_ten AS ten_chu_nuoi, c.so_dien_thoai,
        h.tong_tien,
-       coalesce(sum(p.so_tien), 0)::integer AS da_thu,
-       (h.tong_tien - coalesce(sum(p.so_tien), 0))::integer AS con_no
+       coalesce(sum(p.so_tien), 0)::bigint AS da_thu,
+       (h.tong_tien - coalesce(sum(p.so_tien), 0))::bigint AS con_no
   FROM hoa_don h
   JOIN lich_hen l ON l.id = h.lich_hen_id
   JOIN thu_cung t ON t.id = l.thu_cung_id

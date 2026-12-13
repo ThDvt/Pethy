@@ -6,10 +6,10 @@ PostgreSQL trên Supabase. Toàn bộ nghiệp vụ và phân quyền nằm ở 
 
 | File | Nội dung |
 |---|---|
-| `01_schema.sql` | 23 bảng, ràng buộc, chỉ mục (gồm chỉ mục chống đặt trùng giờ), cấu hình mặc định |
-| `02_logic.sql` | Hàm hỗ trợ, 26 hàm nghiệp vụ (RPC) gọi được từ trình duyệt, view, trigger, phân quyền thực thi hàm |
+| `01_schema.sql` | 25 bảng, ràng buộc, chỉ mục (gồm chỉ mục chống đặt trùng giờ), cấu hình mặc định |
+| `02_logic.sql` | Hàm hỗ trợ, 30 hàm nghiệp vụ (RPC) gọi được từ trình duyệt, view, trigger, phân quyền thực thi hàm |
 | `03_rls.sql` | Bật RLS, quyền theo bảng/cột, chính sách theo vai trò |
-| `04_storage.sql` | Bucket `avatar-bac-si` và chính sách ảnh đại diện bác sĩ |
+| `04_storage.sql` | Bucket `avatar-bac-si` và `anh-bai-viet` cùng chính sách Storage |
 | `patches/05_mfa_admin.sql` – `15_hoat_dong.sql` | Các bản vá cho CSDL đã cài trước (bản cài mới đã được gộp sẵn trong `01`–`04`) |
 | `test/` | Stub Supabase và các script thử cục bộ |
 
@@ -102,7 +102,7 @@ Lỗi nghiệp vụ có dạng `MA_LOI: mô tả`; mã nằm trong `error.hint` 
 
 ## Hạn chế đã biết
 
-- Chưa có rate limiting hay chống spam ở tầng CSDL; sẽ xử lý ở tầng Cloudflare/Supabase trong phần thiết kế bảo mật.
+- Giới hạn tần suất tầng CSDL (`_gioi_han`) chỉ đếm các lần gọi thành công (lỗi giao dịch bị hoàn tác); chặn lưu lượng lỗi dựa vào lớp Cloudflare và Supabase.
 - Báo cáo doanh thu theo bác sĩ chưa có; báo cáo theo dịch vụ dựa vào tiền tố mô tả của dòng hóa đơn ("Dịch vụ:", "Thuốc:", "Vaccine:").
 - Nhắc lịch mới ở mức danh sách việc cần nhắc và ghi nhận thủ công; chưa tự gửi email/SMS.
 - Chưa hỗ trợ nhiều chi nhánh, thanh toán trực tuyến, hay bác sĩ nghỉ phép theo ngày cụ thể (lịch làm việc theo tuần cố định).

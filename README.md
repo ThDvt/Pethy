@@ -19,8 +19,8 @@ Dự án cá nhân của sinh viên năm cuối ngành Công nghệ thông tin, 
 
 Trình duyệt (HTML, CSS, JavaScript thuần) gọi trực tiếp Supabase (Auth, PostgREST, Storage) trên PostgreSQL; trang tĩnh được phát bằng Cloudflare Pages. Không có máy chủ ứng dụng riêng: toàn bộ nghiệp vụ và phân quyền nằm trong cơ sở dữ liệu.
 
-- Mọi bảng (23) đều bật Row Level Security; quyền mặc định bị thu hồi, chỉ cấp lại đúng cột và đúng vai trò.
-- Nghiệp vụ ghi dữ liệu đi qua 26 hàm `SECURITY DEFINER` đặt `search_path` cố định, mỗi hàm tự kiểm tra vai trò.
+- Mọi bảng (25) đều bật Row Level Security; quyền mặc định bị thu hồi, chỉ cấp lại đúng cột và đúng vai trò.
+- Nghiệp vụ ghi dữ liệu đi qua 30 hàm RPC `SECURITY DEFINER` đặt `search_path` cố định, mỗi hàm tự kiểm tra vai trò.
 - Khách chưa đăng nhập chỉ đọc được giá dịch vụ, danh sách bác sĩ và thông báo bảo trì.
 - Đặt trùng giờ bị chặn ở mức chỉ mục duy nhất; kho trừ theo lô gần hết hạn trước (FEFO) trong cùng giao dịch với kê đơn.
 - Giao diện không chèn dữ liệu bằng `innerHTML`, có chính sách CSP chặt (`web/_headers`).

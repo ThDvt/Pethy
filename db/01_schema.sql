@@ -145,8 +145,11 @@ CREATE TABLE lich_hen (
 -- Lịch đã hủy không chiếm khung giờ nên có thể đặt lại.
 CREATE UNIQUE INDEX uq_lich_hen_bacsi_gio
   ON lich_hen (bac_si_id, thoi_gian) WHERE trang_thai <> 'da_huy';
+CREATE UNIQUE INDEX uq_lich_hen_thucung_gio
+  ON lich_hen (thu_cung_id, thoi_gian) WHERE trang_thai <> 'da_huy';
 CREATE INDEX idx_lich_hen_thu_cung     ON lich_hen (thu_cung_id);
 CREATE INDEX idx_lich_hen_trang_thai   ON lich_hen (trang_thai, thoi_gian);
+CREATE INDEX idx_lich_hen_nguoi_xn     ON lich_hen (nguoi_xac_nhan_id);
 
 -- Đánh giá của chủ nuôi sau lần khám đã hoàn thành: mỗi lịch hẹn một đánh giá.
 -- Ghi qua hàm gui_danh_gia (trình duyệt không ghi trực tiếp). Admin có thể ẩn đánh giá không phù hợp.
@@ -158,6 +161,7 @@ CREATE TABLE danh_gia (
   hien_thi     boolean NOT NULL DEFAULT true,
   created_at   timestamptz NOT NULL DEFAULT now()
 );
+CREATE INDEX idx_danh_gia_hien_thi ON danh_gia (created_at DESC) WHERE hien_thi;
 
 CREATE TABLE ho_so_kham (
   id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -200,6 +204,7 @@ CREATE TABLE mui_tiem (
 CREATE INDEX idx_mui_tiem_thu_cung ON mui_tiem (thu_cung_id, ngay_tiem);
 CREATE INDEX idx_mui_tiem_tiep     ON mui_tiem (ngay_tiem_tiep);
 CREATE INDEX idx_mui_tiem_lich     ON mui_tiem (lich_hen_id);
+CREATE INDEX idx_mui_tiem_bac_si   ON mui_tiem (bac_si_id);
 
 -- Sổ cái kho: nhập, xuất, điều chỉnh. Tồn kho của một lô = tổng so_luong.
 -- Chỉ thêm, không sửa, không xóa (bảo vệ bằng trigger ở 02_logic.sql).
@@ -223,6 +228,7 @@ CREATE TABLE bien_dong_kho (
 CREATE INDEX idx_bdk_lo_thoi_gian ON bien_dong_kho (lo_thuoc_id, thoi_gian);
 CREATE INDEX idx_bdk_ct_don       ON bien_dong_kho (ct_don_thuoc_id);
 CREATE INDEX idx_bdk_mui_tiem     ON bien_dong_kho (mui_tiem_id);
+CREATE INDEX idx_bdk_nguoi        ON bien_dong_kho (nguoi_thuc_hien_id);
 
 -- ---------------------------------------------------------------------
 -- NHÓM 5: HÓA ĐƠN VÀ THANH TOÁN
@@ -232,13 +238,16 @@ CREATE TABLE hoa_don (
   id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   lich_hen_id uuid NOT NULL REFERENCES lich_hen(id) ON DELETE RESTRICT,
   thu_ngan_id uuid NOT NULL REFERENCES tai_khoan(id) ON DELETE RESTRICT,
-  tong_tien   integer NOT NULL CHECK (tong_tien >= 0),
+  tong_tien   bigint NOT NULL CHECK (tong_tien >= 0),
   trang_thai  text NOT NULL DEFAULT 'chua_thanh_toan'
               CHECK (trang_thai IN ('chua_thanh_toan','thanh_toan_mot_phan','da_thanh_toan','da_huy')),
   created_at  timestamptz NOT NULL DEFAULT now()
 );
 -- Mỗi lịch tối đa một hóa đơn còn hiệu lực (hóa đơn đã hủy cho phép lập lại).
 CREATE UNIQUE INDEX uq_hoa_don_lich ON hoa_don (lich_hen_id) WHERE trang_thai <> 'da_huy';
+CREATE INDEX idx_hoa_don_trang_thai ON hoa_don (trang_thai);
+CREATE INDEX idx_hoa_don_created_at ON hoa_don (created_at);
+CREATE INDEX idx_hoa_don_thu_ngan   ON hoa_don (thu_ngan_id);
 
 CREATE TABLE ct_hoa_don (
   id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -246,7 +255,7 @@ CREATE TABLE ct_hoa_don (
   mo_ta       text NOT NULL,
   so_luong    integer NOT NULL CHECK (so_luong > 0),
   don_gia     integer NOT NULL CHECK (don_gia >= 0),   -- chép giá lúc lập hóa đơn
-  thanh_tien  integer GENERATED ALWAYS AS (so_luong * don_gia) STORED,
+  thanh_tien  bigint GENERATED ALWAYS AS (so_luong::bigint * don_gia) STORED,
   created_at  timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_ct_hoa_don_hd ON ct_hoa_don (hoa_don_id);
@@ -262,6 +271,7 @@ CREATE TABLE thanh_toan (
 );
 CREATE INDEX idx_thanh_toan_hd        ON thanh_toan (hoa_don_id);
 CREATE INDEX idx_thanh_toan_thoi_gian ON thanh_toan (thoi_gian);
+CREATE INDEX idx_thanh_toan_thu_ngan  ON thanh_toan (thu_ngan_id);
 
 -- ---------------------------------------------------------------------
 -- NHÓM 6: NHẬT KÝ VÀ NHẮC LỊCH
@@ -296,6 +306,7 @@ CREATE TABLE nhac_lich (
 );
 CREATE INDEX idx_nhac_lich_lich ON nhac_lich (lich_hen_id);
 CREATE INDEX idx_nhac_lich_tiem ON nhac_lich (mui_tiem_id);
+CREATE INDEX idx_nhac_lich_nguoi ON nhac_lich (nguoi_thuc_hien_id);
 
 -- ---------------------------------------------------------------------
 -- NHÓM 5B: GIỚI HẠN TẦN SUẤT GỌI HÀM (chống lạm dụng)
@@ -382,7 +393,11 @@ END $$;
 -- Ảnh đại diện bác sĩ chỉ được trỏ vào thư mục của chính bác sĩ đó (xem db/12_anh_dai_dien_dung_thu_muc.sql).
 ALTER TABLE public.ho_so_bac_si DROP CONSTRAINT IF EXISTS ho_so_bac_si_anh_dai_dien_dung_thu_muc;
 ALTER TABLE public.ho_so_bac_si ADD CONSTRAINT ho_so_bac_si_anh_dai_dien_dung_thu_muc
-  CHECK (anh_dai_dien IS NULL OR (length(anh_dai_dien) <= 500 AND position('/avatar-bac-si/' || tai_khoan_id::text || '/' IN anh_dai_dien) > 0)) NOT VALID;
+  CHECK (anh_dai_dien IS NULL OR (
+    length(anh_dai_dien) <= 500
+    AND anh_dai_dien ~ ('^https?://[^/?#]+/storage/v1/object/public/avatar-bac-si/' || tai_khoan_id::text || '/[^/?#]+$')
+    AND anh_dai_dien !~ '/\.\.?$'
+  )) NOT VALID;
 
 
 -- ---------------------------------------------------------------------

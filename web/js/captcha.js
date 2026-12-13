@@ -16,16 +16,26 @@
   function gan(khung){
     if (!bat || !khung) return { bat: false, lay: () => undefined, moi(){} };
     let ma = '', id = null;
-    napThuVien().then(() => {
-      id = window.turnstile.render(khung, {
-        sitekey: khoa, language: 'vi', theme: 'light', size: 'flexible',
-        callback: t => { ma = t; }, 'expired-callback': () => { ma = ''; }, 'error-callback': () => { ma = ''; }
+    const nap = () => {
+      tai = null;
+      napThuVien().then(() => {
+        khung.textContent = '';
+        id = window.turnstile.render(khung, {
+          sitekey: khoa, language: 'vi', theme: 'light', size: 'flexible',
+          callback: t => { ma = t; }, 'expired-callback': () => { ma = ''; }, 'error-callback': () => { ma = ''; }
+        });
+      }).catch(() => {
+        tai = null;
+        khung.textContent = 'Không tải được ô kiểm tra "không phải robot". Kiểm tra mạng hoặc trình chặn quảng cáo rồi thử lại.';
+        khung.style.color = 'var(--loi, #b91c1c)';
+        khung.style.fontSize = '14px';
       });
-    }).catch(() => {});
+    };
+    nap();
     return {
       bat: true,
       lay: () => ma || null,
-      moi(){ ma = ''; if (id !== null && window.turnstile) window.turnstile.reset(id); }
+      moi(){ ma = ''; if (id !== null && window.turnstile) window.turnstile.reset(id); else if (id === null) nap(); }
     };
   }
   window.Pethy = window.Pethy || {};

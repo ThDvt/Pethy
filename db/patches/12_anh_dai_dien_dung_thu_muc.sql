@@ -11,4 +11,8 @@
 -- =====================================================================
 ALTER TABLE public.ho_so_bac_si DROP CONSTRAINT IF EXISTS ho_so_bac_si_anh_dai_dien_dung_thu_muc;
 ALTER TABLE public.ho_so_bac_si ADD CONSTRAINT ho_so_bac_si_anh_dai_dien_dung_thu_muc
-  CHECK (anh_dai_dien IS NULL OR (length(anh_dai_dien) <= 500 AND position('/avatar-bac-si/' || tai_khoan_id::text || '/' IN anh_dai_dien) > 0)) NOT VALID;
+  CHECK (anh_dai_dien IS NULL OR (
+    length(anh_dai_dien) <= 500
+    AND anh_dai_dien ~ ('^https?://[^/?#]+/storage/v1/object/public/avatar-bac-si/' || tai_khoan_id::text || '/[^/?#]+$')
+    AND anh_dai_dien !~ '/\.\.?$'
+  )) NOT VALID;
