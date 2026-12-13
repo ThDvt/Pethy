@@ -40,7 +40,8 @@ ALTER TABLE danh_gia       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bai_viet       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tin_nhan       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE doc_tin_nhan   ENABLE ROW LEVEL SECURITY;
-ALTER TABLE gioi_han_goi   ENABLE ROW LEVEL SECURITY;   -- không có chính sách nào: trình duyệt không chạm tới
+ALTER TABLE gioi_han_goi     ENABLE ROW LEVEL SECURITY;   -- không có chính sách nào: trình duyệt không chạm tới
+ALTER TABLE chatbot_thong_ke ENABLE ROW LEVEL SECURITY;
 
 -- ---------------------------------------------------------------------
 -- 2. QUYỀN THEO BẢNG VÀ CỘT (lớp thứ nhất; RLS là lớp thứ hai)
@@ -57,7 +58,7 @@ GRANT SELECT ON
   tai_khoan, chu_nuoi, ho_so_bac_si, lich_lam_viec, cau_hinh, thu_cung, dich_vu,
   thuoc, lo_thuoc, bien_dong_kho, lich_hen, ho_so_kham, don_thuoc, ct_don_thuoc,
   mui_tiem, hoa_don, ct_hoa_don, thanh_toan, nhat_ky, nhac_lich,
-  tin_nhan, doc_tin_nhan,
+  tin_nhan, doc_tin_nhan, chatbot_thong_ke,
   bac_si_cong_khai, danh_gia, danh_gia_cong_khai, ton_kho_lo, ton_kho_thuoc, canh_bao_kho, lich_can_nhac,
   cong_no_hoa_don, hop_thu_noi_bo
   TO authenticated;
@@ -241,3 +242,7 @@ CREATE POLICY bai_viet_xoa ON bai_viet FOR DELETE TO authenticated USING (vai_tr
 CREATE POLICY danh_gia_doc ON danh_gia FOR SELECT TO authenticated
   USING ((vai_tro_hieu_luc() = 'chu_nuoi' AND la_chu_lich_hen(lich_hen_id))
          OR vai_tro_hieu_luc() = 'admin');
+
+-- chatbot_thong_ke: chỉ admin xem thống kê token; ghi qua ghi_thong_ke_chatbot (service_role).
+CREATE POLICY chatbot_thong_ke_doc ON chatbot_thong_ke FOR SELECT TO authenticated
+  USING (vai_tro_hieu_luc() = 'admin');

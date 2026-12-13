@@ -41,6 +41,13 @@ BEGIN
   END IF;
 END $$;
 
+-- 4. Tham số quản lý Chatbot cho Admin
+INSERT INTO cau_hinh (khoa, gia_tri, mo_ta, cong_khai) VALUES
+  ('chatbot_bat',      'true', 'Bật (true) hoặc tắt (false) trợ lý ảo chatbot trên website', true),
+  ('chatbot_loi_chao', 'Xin chào! Mình là trợ lý ảo của Phòng khám Thú y Pethy. Bạn cần hỏi về bảng giá, lịch bác sĩ hay cách đặt lịch?', 'Lời chào mở đầu của chatbot', true),
+  ('chatbot_ghi_chu',  '',     'Thông tin bổ sung cho chatbot trả lời khách (ví dụ: lịch nghỉ lễ, khuyến mãi)', true)
+ON CONFLICT (khoa) DO NOTHING;
+
 CREATE OR REPLACE FUNCTION cau_hinh_so(p_khoa text, p_mac_dinh integer) RETURNS integer
 LANGUAGE sql STABLE AS $$
   SELECT coalesce(
@@ -512,3 +519,42 @@ SELECT h.id AS hoa_don_id, h.lich_hen_id, h.created_at, c.ho_ten AS ten_chu_nuoi
  GROUP BY h.id, c.id;
 
 GRANT SELECT ON cong_no_hoa_don TO authenticated;
+
+-- 5. Bảng thống kê lượt hỏi và token AI của chatbot theo ngày
+CREATE TABLE IF NOT EXISTS chatbot_thong_ke (
+  ngay          date PRIMARY KEY,
+  so_luot       integer NOT NULL DEFAULT 0 CHECK (so_luot >= 0),
+  prompt_tokens bigint NOT NULL DEFAULT 0 CHECK (prompt_tokens >= 0),
+  output_tokens bigint NOT NULL DEFAULT 0 CHECK (output_tokens >= 0),
+  total_tokens  bigint NOT NULL DEFAULT 0 CHECK (total_tokens >= 0),
+  cap_nhat_luc  timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE chatbot_thong_ke ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON chatbot_thong_ke FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON chatbot_thong_ke TO authenticated;
+DROP POLICY IF EXISTS chatbot_thong_ke_doc ON chatbot_thong_ke;
+CREATE POLICY chatbot_thong_ke_doc ON chatbot_thong_ke FOR SELECT TO authenticated
+  USING (vai_tro_hieu_luc() = 'admin');
+
+CREATE OR REPLACE FUNCTION ghi_thong_ke_chatbot(p_prompt integer, p_output integer, p_total integer) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+  INSERT INTO chatbot_thong_ke (ngay, so_luot, prompt_tokens, output_tokens, total_tokens, cap_nhat_luc)
+  VALUES (
+    hom_nay(),
+    1,
+    greatest(coalesce(p_prompt, 0), 0),
+    greatest(coalesce(p_output, 0), 0),
+    greatest(coalesce(p_total, 0), 0),
+    now()
+  )
+  ON CONFLICT (ngay) DO UPDATE SET
+    so_luot       = chatbot_thong_ke.so_luot + 1,
+    prompt_tokens = chatbot_thong_ke.prompt_tokens + EXCLUDED.prompt_tokens,
+    output_tokens = chatbot_thong_ke.output_tokens + EXCLUDED.output_tokens,
+    total_tokens  = chatbot_thong_ke.total_tokens + EXCLUDED.total_tokens,
+    cap_nhat_luc  = now();
+END
+$$;
+REVOKE EXECUTE ON FUNCTION ghi_thong_ke_chatbot(integer, integer, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION ghi_thong_ke_chatbot(integer, integer, integer) TO service_role;

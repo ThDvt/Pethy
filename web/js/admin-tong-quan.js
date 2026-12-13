@@ -108,12 +108,13 @@
   async function ve(){
     const lan = ++lanVe; A.baoLoi(''); veLoc(); khung.style.opacity = '.5'; gioCapNhat.textContent = 'Đang tải…';
     const k = khoang(ky);
-    const [cur, pre, dv, cn, cb, hoanThanh, huy, khongDen] = await Promise.all([
+    const [cur, pre, dv, cn, cb, hoanThanh, huy, khongDen, cbTk] = await Promise.all([
       db.rpc('doanh_thu_theo_ngay', { p_tu:k.tu, p_den:k.den }), db.rpc('doanh_thu_theo_ngay', { p_tu:k.pTu, p_den:k.pDen }),
       db.rpc('doanh_thu_theo_dich_vu', { p_tu:k.tu, p_den:k.den }),
       db.from('cong_no_hoa_don').select('hoa_don_id,created_at,ten_chu_nuoi,so_dien_thoai,tong_tien,da_thu,con_no').order('created_at'),
       db.from('canh_bao_kho').select('loai_canh_bao,ten,so_lo,han_dung,ton'),
-      dem('da_hoan_thanh', k.tu, k.den), dem('da_huy', k.tu, k.den), dem('khong_den', k.tu, k.den)]);
+      dem('da_hoan_thanh', k.tu, k.den), dem('da_huy', k.tu, k.den), dem('khong_den', k.tu, k.den),
+      db.from('chatbot_thong_ke').select('ngay,so_luot,prompt_tokens,output_tokens,total_tokens').gte('ngay', k.tu).lte('ngay', k.den).order('ngay', { ascending:false })]);
     if (lan !== lanVe) return;   // người dùng đã bấm khoảng khác trong lúc chờ
     khung.style.opacity = '';
     gioCapNhat.textContent = 'Cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN', { hour:'2-digit', minute:'2-digit', timeZone:'Asia/Ho_Chi_Minh' });
@@ -161,6 +162,34 @@
       ...(dsNo.length ? dsNo.slice(0, GIOI).map(hangNo) : [A.rong('Không có công nợ.')]), xemDu('Xem thêm hóa đơn chưa thu', dsNo, hangNo),
       el('h3',{class:'db-h3'}, 'Cảnh báo kho'),
       ...(dsKho.length ? dsKho.slice(0, GIOI).map(hangKho) : [A.rong('Kho không có cảnh báo.')]), xemDu('Xem thêm cảnh báo kho', dsKho, hangKho));
+    const dsCb = (!cbTk.error && cbTk.data) || [];
+    const fmtSo = n => new Intl.NumberFormat('vi-VN').format(Number(n) || 0);
+    const cbLuot = dsCb.reduce((s, x) => s + Number(x.so_luot), 0);
+    const cbIn = dsCb.reduce((s, x) => s + Number(x.prompt_tokens), 0);
+    const cbOut = dsCb.reduce((s, x) => s + Number(x.output_tokens), 0);
+    const cbTong = dsCb.reduce((s, x) => s + Number(x.total_tokens), 0);
+    const cbHomNay = dsCb.find(x => String(x.ngay).slice(0, 10) === hn);
+    const mucChatbot = el('section',{class:'muc',style:'margin-top:20px'},
+      el('div',{class:'muc-dau'}, el('h2',{}, 'Sử dụng Chatbot AI (Gemini)'), el('a',{class:'xem-ct',href:'/admin/tham-so.html'}, 'Cấu hình ', el('span',{'aria-hidden':'true'}, '→'))),
+      cbTk.error ? A.rong('Chưa có bảng thống kê chatbot (chạy db/patches/16_ra_soat_bao_mat_va_hieu_nang.sql để bật).')
+        : el('div',{},
+            el('div',{class:'the',style:'margin-top:8px'},
+              A.the('Lượt hỏi trong kỳ', fmtSo(cbLuot)),
+              A.the('Tổng token đã dùng', fmtSo(cbTong)),
+              A.the('Token hôm nay', cbHomNay ? fmtSo(cbHomNay.total_tokens) + ' (' + cbHomNay.so_luot + ' lượt)' : '0')),
+            el('div',{class:'nho',style:'margin-top:8px'},
+              'Chi tiết trong kỳ: ' + fmtSo(cbIn) + ' token vào + ' + fmtSo(cbOut) + ' token trả lời' +
+              (cbLuot ? ' (trung bình ' + fmtSo(Math.round(cbTong / cbLuot)) + ' token/lượt).' : '.') +
+              ' Hạn mức miễn phí xem tại Google AI Studio.'),
+            dsCb.length ? el('details',{class:'db-chi-tiet'}, el('summary',{}, 'Xem theo ngày (' + dsCb.length + ' ngày)'),
+              el('div',{class:'db-cuon'}, el('table',{class:'db-bang'},
+                el('thead',{}, el('tr',{}, ...['Ngày','Lượt hỏi','Token vào','Token ra','Tổng token'].map(t => el('th',{scope:'col'}, t)))),
+                el('tbody',{}, ...dsCb.map(r => el('tr',{},
+                  el('th',{scope:'row'}, A.ngay(String(r.ngay).slice(0, 10) + 'T00:00:00+07:00')),
+                  el('td',{}, fmtSo(r.so_luot)),
+                  el('td',{}, fmtSo(r.prompt_tokens)),
+                  el('td',{}, fmtSo(r.output_tokens)),
+                  el('td',{}, fmtSo(r.total_tokens)))))))) : null));
     khung.replaceChildren(
       el('div',{class:'db-kpi'},
         kpi('Đã thu trong kỳ', tien(c.tong), el('div',{}, dd, el('div',{class:'nho',style:'margin-top:4px'}, dm(k.tu) + ' đến ' + dm(k.den) + ', ' + k.len + ' ngày')), 'lon'),
@@ -177,7 +206,8 @@
           banhRan([{ ten:'Dịch vụ', v:nhom['Dịch vụ'] || 0, mau:MAU.chinh }, { ten:'Thuốc', v:nhom['Thuốc'] || 0, mau:MAU.phu }, { ten:'Vaccine', v:nhom['Vaccine'] || 0, mau:MAU.thu3 }], 'doanh số')),
         el('section',{class:'muc'}, dau('Hình thức thanh toán'), el('div',{class:'nho',style:'margin:8px 0'}, 'Số tiền đã thu trong kỳ.'),
           banhRan([{ ten:'Tiền mặt', v:c.tm, mau:MAU.chinh }, { ten:'Chuyển khoản', v:c.ck, mau:MAU.phu }], 'đã thu')),
-        el('section',{class:'muc'}, dau('Bán chạy nhất'), top.length ? xepHang(top.slice(0, 5)) : A.rong('Chưa có hóa đơn trong kỳ này.'))));
+        el('section',{class:'muc'}, dau('Bán chạy nhất'), top.length ? xepHang(top.slice(0, 5)) : A.rong('Chưa có hóa đơn trong kỳ này.'))),
+      mucChatbot);
   }
   await ve();
   Pethy.khiDoi(['lich_hen', 'hoa_don', 'thanh_toan', 'thuoc', 'lo_thuoc', 'bien_dong_kho', 'dich_vu'], ve);

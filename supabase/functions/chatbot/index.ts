@@ -17,8 +17,8 @@ function choPhep(ip: string): boolean {
   o.dem++; return true;
 }
 
-async function layNguCanh(supabaseUrl: string, anonKey: string): Promise<string> {
-  if (!supabaseUrl || !anonKey) return '';
+async function layNguCanh(supabaseUrl: string, anonKey: string): Promise<{ bat: boolean; text: string }> {
+  if (!supabaseUrl || !anonKey) return { bat: true, text: '' };
   const h = { apikey: anonKey, Authorization: `Bearer ${anonKey}` };
   const doc = async (path: string) => {
     try {
@@ -26,11 +26,15 @@ async function layNguCanh(supabaseUrl: string, anonKey: string): Promise<string>
       return r.ok ? await r.json() : [];
     } catch { return []; }
   };
-  const [dv, bs, bv] = await Promise.all([
+  const [dv, bs, bv, ch] = await Promise.all([
     doc('dich_vu?select=ten,loai,gia,mo_ta&dang_ap_dung=eq.true&order=ten'),
     doc('bac_si_cong_khai?select=ho_ten,chuyen_mon,lich_lam_viec&order=ho_ten'),
-    doc('bai_viet?select=tieu_de,tom_tat&trang_thai=eq.da_dang&order=ngay_dang.desc&limit=5')
+    doc('bai_viet?select=tieu_de,tom_tat&trang_thai=eq.da_dang&order=ngay_dang.desc&limit=5'),
+    doc('cau_hinh?select=khoa,gia_tri&khoa=in.(chatbot_bat,chatbot_ghi_chu)')
   ]);
+  const cfg = Object.fromEntries((ch || []).map((x: any) => [x.khoa, x.gia_tri]));
+  if (cfg.chatbot_bat === 'false') return { bat: false, text: '' };
+
   const THU = ['CN', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
   const dsDv = (dv || []).map((x: any) => `- ${x.ten} (${x.loai}): ${Number(x.gia).toLocaleString('vi-VN')} đ${x.mo_ta ? ' — ' + x.mo_ta : ''}`).join('\n');
   const dsBs = (bs || []).map((x: any) => {
@@ -38,14 +42,17 @@ async function layNguCanh(supabaseUrl: string, anonKey: string): Promise<string>
     return `- Bs. ${x.ho_ten}${x.chuyen_mon ? ' (' + x.chuyen_mon + ')' : ''}: ${ca || 'Liên hệ phòng khám'}`;
   }).join('\n');
   const dsBv = (bv || []).map((x: any) => `- ${x.tieu_de}${x.tom_tat ? ': ' + x.tom_tat : ''}`).join('\n');
-  return [
+  const ghiChu = (cfg.chatbot_ghi_chu || '').trim();
+  const text = [
     'THÔNG TIN PHÒNG KHÁM THÚ Y PETHY:',
     '- Địa chỉ: Yên Vinh, Quang Minh, Hà Nội | Điện thoại: 0961 143 105 | Giờ mở cửa: 08:00 - 17:00 hằng ngày.',
     '- Quy tắc đặt lịch: đặt trước tối thiểu 2 giờ, tối đa 30 ngày, mỗi chủ nuôi tối đa 5 lịch đang chờ; đổi/hủy trước giờ hẹn tối thiểu 2 giờ.',
+    ghiChu ? `GHI CHÚ MỚI NHẤT TỪ QUẢN TRỊ PHÒNG KHÁM:\n${ghiChu}` : '',
     dsDv ? `DỊCH VỤ & BẢNG GIÁ:\n${dsDv}` : '',
     dsBs ? `ĐỘI NGŨ BÁC SĨ & LỊCH LÀM VIỆC:\n${dsBs}` : '',
     dsBv ? `BÀI VIẾT MỚI TRÊN GÓC THÚ Y:\n${dsBv}` : ''
   ].filter(Boolean).join('\n\n');
+  return { bat: true, text };
 }
 
 Deno.serve(async (req) => {
@@ -72,8 +79,9 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: 'Vui lòng nhập câu hỏi.' }), { status: 400, headers });
   }
 
-  const nguCanh = await layNguCanh(Deno.env.get('SUPABASE_URL') || '', Deno.env.get('SUPABASE_ANON_KEY') || '');
-  const systemPrompt = `Bạn là trợ lý ảo thân thiện của Phòng khám Thú y Pethy. Trả lời bằng tiếng Việt ngắn gọn, rõ ràng, lịch sự (tối đa 150 từ trừ khi khách hỏi chi tiết). Chỉ dùng giá dịch vụ và lịch bác sĩ trong dữ liệu được cung cấp dưới đây; nếu không có thì hướng dẫn khách gọi 0961 143 105. Với câu hỏi triệu chứng/bệnh lý thú cưng, chỉ gợi ý chăm sóc ban đầu an toàn và nhắc đưa bé đi khám bác sĩ thú y, không kê đơn thuốc.\n\n${nguCanh}`;
+  const nc = await layNguCanh(Deno.env.get('SUPABASE_URL') || '', Deno.env.get('SUPABASE_ANON_KEY') || '');
+  if (!nc.bat) return new Response(JSON.stringify({ error: 'Trợ lý ảo hiện đang tắt.' }), { status: 403, headers });
+  const systemPrompt = `Bạn là trợ lý ảo thân thiện của Phòng khám Thú y Pethy. Trả lời bằng tiếng Việt ngắn gọn, rõ ràng, lịch sự (tối đa 150 từ trừ khi khách hỏi chi tiết). Chỉ dùng giá dịch vụ và lịch bác sĩ trong dữ liệu được cung cấp dưới đây; nếu không có thì hướng dẫn khách gọi 0961 143 105. Với câu hỏi triệu chứng/bệnh lý thú cưng, chỉ gợi ý chăm sóc ban đầu an toàn và nhắc đưa bé đi khám bác sĩ thú y, không kê đơn thuốc.\n\n${nc.text}`;
 
   const model = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash';
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
@@ -91,5 +99,21 @@ Deno.serve(async (req) => {
   const data = await r.json();
   const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
   if (!reply) return new Response(JSON.stringify({ error: 'Không nhận được phản hồi từ AI.' }), { status: 502, headers });
+
+  const u = data?.usageMetadata || {};
+  const sbUrl = Deno.env.get('SUPABASE_URL'), sbSvc = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (sbUrl && sbSvc) {
+    try {
+      await fetch(`${sbUrl}/rest/v1/rpc/ghi_thong_ke_chatbot`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: sbSvc, Authorization: `Bearer ${sbSvc}` },
+        body: JSON.stringify({
+          p_prompt: Number(u.promptTokenCount) || 0,
+          p_output: Number(u.candidatesTokenCount) || 0,
+          p_total: Number(u.totalTokenCount) || 0
+        })
+      });
+    } catch (_) { /* không chặn phản hồi của khách nếu ghi thống kê lỗi */ }
+  }
   return new Response(JSON.stringify({ reply, mode: 'ai' }), { status: 200, headers });
 });
