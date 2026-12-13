@@ -72,7 +72,7 @@
   let dangGui = false;
 
   const nutMo = el('button', {
-    class: 'cb-nut', type: 'button', 'aria-label': 'Mở trợ lý ảo Pethy', 'aria-expanded': 'false', title: 'Trợ lý Pethy'
+    class: 'cb-nut', type: 'button', hidden: !mau && !!db, 'aria-label': 'Mở trợ lý ảo Pethy', 'aria-expanded': 'false', title: 'Trợ lý Pethy'
   }, svgIcon(ICO_CHAT, 24));
 
   const danhSach = el('div', { class: 'cb-ds', role: 'log', 'aria-live': 'polite' });
@@ -99,7 +99,9 @@
     danhSach.scrollTop = danhSach.scrollHeight;
   }
 
+  let daTat = false;
   async function guiTin(noiDung){
+    if (daTat) return;
     const text = String(noiDung || '').trim();
     if (!text || dangGui) return;
     dangGui = true; nutGui.disabled = true; oNhap.value = '';
@@ -119,7 +121,10 @@
           method: 'POST', headers: hdr,
           body: JSON.stringify({ messages: lichSu.slice(0, -1).slice(-8) })
         });
-        if (r.ok) {
+        if (r.status === 403) {
+          daTat = true; nutMo.hidden = true; hop.hidden = true;
+          traLoi = 'Trợ lý ảo hiện đang tắt.';
+        } else if (r.ok) {
           const data = await r.json();
           if (data && data.reply) traLoi = data.reply;
         }
@@ -136,12 +141,13 @@
 
   let ghiChuPhongKham = '';
   async function taiCauHinh(){
-    if (!db || mau) return;
+    if (!db || mau) { nutMo.hidden = false; return; }
     try {
       const r = await db.from('cau_hinh').select('khoa,gia_tri').in('khoa', ['chatbot_bat', 'chatbot_loi_chao', 'chatbot_ghi_chu']);
-      if (r.error || !r.data) return;
+      if (r.error || !r.data) { nutMo.hidden = false; return; }
       const m = Object.fromEntries(r.data.map(x => [x.khoa, x.gia_tri]));
       const bat = m.chatbot_bat !== 'false';
+      daTat = !bat;
       nutMo.hidden = !bat;
       if (!bat) hop.hidden = true;
       if (m.chatbot_loi_chao && m.chatbot_loi_chao.trim()) {
@@ -149,10 +155,11 @@
         if (!hop.hidden) veTin();
       }
       ghiChuPhongKham = (m.chatbot_ghi_chu || '').trim();
-    } catch (_) {}
+    } catch (_) { nutMo.hidden = false; }
   }
 
   function doiTrangThai(mo){
+    if (daTat && mo) return;
     hop.hidden = !mo;
     nutMo.setAttribute('aria-expanded', String(mo));
     if (mo) { veTin(); oNhap.focus(); }
