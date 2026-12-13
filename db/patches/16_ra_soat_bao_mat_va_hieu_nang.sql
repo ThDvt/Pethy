@@ -41,6 +41,13 @@ BEGIN
   END IF;
 END $$;
 
+-- 4. Tham số quản lý Chatbot cho Admin
+INSERT INTO cau_hinh (khoa, gia_tri, mo_ta, cong_khai) VALUES
+  ('chatbot_bat',      'true', 'Bật (true) hoặc tắt (false) trợ lý ảo chatbot trên website', true),
+  ('chatbot_loi_chao', 'Xin chào! Mình là trợ lý ảo của Phòng khám Thú y Pethy. Bạn cần hỏi về bảng giá, lịch bác sĩ hay cách đặt lịch?', 'Lời chào mở đầu của chatbot', true),
+  ('chatbot_ghi_chu',  '',     'Thông tin bổ sung cho chatbot trả lời khách (ví dụ: lịch nghỉ lễ, khuyến mãi)', true)
+ON CONFLICT (khoa) DO NOTHING;
+
 CREATE OR REPLACE FUNCTION cau_hinh_so(p_khoa text, p_mac_dinh integer) RETURNS integer
 LANGUAGE sql STABLE AS $$
   SELECT coalesce(

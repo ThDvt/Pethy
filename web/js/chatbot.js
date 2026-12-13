@@ -134,6 +134,24 @@
     }
   }
 
+  let ghiChuPhongKham = '';
+  async function taiCauHinh(){
+    if (!db || mau) return;
+    try {
+      const r = await db.from('cau_hinh').select('khoa,gia_tri').in('khoa', ['chatbot_bat', 'chatbot_loi_chao', 'chatbot_ghi_chu']);
+      if (r.error || !r.data) return;
+      const m = Object.fromEntries(r.data.map(x => [x.khoa, x.gia_tri]));
+      const bat = m.chatbot_bat !== 'false';
+      nutMo.hidden = !bat;
+      if (!bat) hop.hidden = true;
+      if (m.chatbot_loi_chao && m.chatbot_loi_chao.trim()) {
+        lichSu[0].text = m.chatbot_loi_chao.trim();
+        if (!hop.hidden) veTin();
+      }
+      ghiChuPhongKham = (m.chatbot_ghi_chu || '').trim();
+    } catch (_) {}
+  }
+
   function doiTrangThai(mo){
     hop.hidden = !mo;
     nutMo.setAttribute('aria-expanded', String(mo));
@@ -145,4 +163,6 @@
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !hop.hidden) { doiTrangThai(false); nutMo.focus(); } });
 
   document.body.append(nutMo, hop);
+  taiCauHinh();
+  if (Pethy.khiDoi) Pethy.khiDoi(['cau_hinh'], taiCauHinh);
 })();

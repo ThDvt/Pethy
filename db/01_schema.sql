@@ -414,4 +414,7 @@ INSERT INTO cau_hinh (khoa, gia_tri, mo_ta, cong_khai) VALUES
   ('canh_bao_han_dung_ngay', '30',    'Cảnh báo lô thuốc còn hạn dùng ít hơn số ngày này', false),
   ('ck_ma_ngan_hang',        '',      'Mã BIN 6 số của ngân hàng nhận chuyển khoản (ví dụ 970436 là Vietcombank, 970422 là MB, 970415 là VietinBank, 970418 là BIDV, 970407 là Techcombank)', false),
   ('ck_so_tai_khoan',        '',      'Số tài khoản ngân hàng nhận chuyển khoản (chỉ gồm chữ số)', false),
-  ('ck_ten_tai_khoan',       '',      'Tên chủ tài khoản nhận chuyển khoản, viết hoa không dấu', false);
+  ('ck_ten_tai_khoan',       '',      'Tên chủ tài khoản nhận chuyển khoản, viết hoa không dấu', false),
+  ('chatbot_bat',            'true',  'Bật (true) hoặc tắt (false) trợ lý ảo chatbot trên website', true),
+  ('chatbot_loi_chao',       'Xin chào! Mình là trợ lý ảo của Phòng khám Thú y Pethy. Bạn cần hỏi về bảng giá, lịch bác sĩ hay cách đặt lịch?', 'Lời chào mở đầu của chatbot', true),
+  ('chatbot_ghi_chu',        '',      'Thông tin bổ sung cho chatbot trả lời khách (ví dụ: lịch nghỉ lễ, khuyến mãi)', true);
