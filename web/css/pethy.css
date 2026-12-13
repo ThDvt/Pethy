@@ -342,3 +342,33 @@ body:not(.khach) .bo-khu .nhom-chon .chon:first-child{border-top:0}
 .thanh-ben.thanh-noi .tb-v.tb-ra-v{color:#B3321A}
 .thanh-ben.thanh-noi .tb-v.tb-ra-v::before{background:rgba(20,22,26,.15)}
 }
+
+/* nút đổi mật khẩu ở chân thanh bên */
+.tb-mk{flex:0 0 36px;width:36px;height:36px;border-radius:10px;border:0;background:transparent;color:#B8BAB4;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:background-color .15s,color .15s}
+.tb-mk:hover{background:#262A30;color:#fff}
+.tb-mk:focus-visible{outline:2px solid #FFC83D;outline-offset:2px}
+body:not(.khach) .tb-mk{color:#4F6B66}
+body:not(.khach) .tb-mk:hover{background:#C9DFD9;color:var(--muc)}
+
+/* phiếu in hóa đơn / đơn thuốc: ẩn trên màn hình, chỉ hiện khi in */
+.phieu-in{display:none}
+@media print{
+  @page{margin:14mm}
+  body{background:#fff!important;color:#111!important}
+  .bo-khu,.khach-khu,dialog,.bao-tri,header,footer{display:none!important}
+  .phieu-in{display:block!important;font-family:var(--chu,system-ui,sans-serif);font-size:13px;line-height:1.5;color:#111}
+  .pi-dau{border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:16px}
+  .pi-ten{font-size:16px;font-weight:800;letter-spacing:.02em}
+  .pi-dc{font-size:12px;color:#444;margin-top:2px}
+  .pi-tieu{font-size:20px;font-weight:800;text-align:center;margin:14px 0 16px;text-transform:uppercase}
+  .pi-tt{margin-bottom:14px;display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+  .pi-k{font-weight:700}
+  .pi-bang{width:100%;border-collapse:collapse;margin:12px 0 14px}
+  .pi-bang th,.pi-bang td{border:1px solid #bbb;padding:7px 8px;text-align:left;vertical-align:top}
+  .pi-bang th{background:#f3f3f0;font-weight:700}
+  .pi-bang th.so,.pi-bang td.so{text-align:right;white-space:nowrap}
+  .pi-chan{display:flex;justify-content:space-between;padding:4px 0;font-size:14px}
+  .pi-chan.dam{font-weight:800;font-size:15px;border-top:1px solid #111;padding-top:8px;margin-top:4px}
+  .pi-ky{display:flex;justify-content:space-around;text-align:center;margin-top:36px;font-weight:700}
+  .pi-ky-nho{font-weight:400;font-size:12px;color:#555;margin-top:2px}
+}

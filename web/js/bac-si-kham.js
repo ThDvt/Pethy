@@ -119,8 +119,24 @@
     el('div',{style:'margin-top:8px;border-top:2px solid var(--muc)'}, boxDon),
     el('div',{style:'margin-top:12px'}, el('button',{class:'lien-ket',type:'button',style:'font-weight:700;min-height:44px',onclick:() => themDong()},'+ Thêm thuốc')),
     loi,
-    el('div',{style:'margin-top:28px;padding-top:20px;border-top:1px solid var(--vach);display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center'},
+    el('div',{style:'margin-top:28px;padding-top:20px;border-top:1px solid var(--vach);display:flex;flex-wrap:wrap;gap:16px 20px;align-items:center'},
       el('button',{class:'nut chinh',type:'button',style:'padding:16px 28px',onclick:luu},'Lưu hồ sơ và đơn thuốc'),
+      el('button',{class:'nut',type:'button',style:'padding:16px 20px',onclick:() => {
+        const dong = dongThuoc.filter(o => o.sel.value && Number(o.sl.value) > 0);
+        const tenThuoc = id => { const t = thuocs.find(z => z.thuoc_id === id); return t ? t.ten + ' (' + t.don_vi + ')' : ''; };
+        Pethy.inPhieu('Phiếu khám và đơn thuốc', [
+          ['Thú cưng', (l.thu_cung?.ten || '') + (l.thu_cung?.loai ? ' (' + l.thu_cung.loai + ')' : '')],
+          ['Ngày khám', new Date(l.thoi_gian).toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})],
+          ['Chủ nuôi', l.thu_cung?.chu_nuoi?.ho_ten || ''],
+          ['Điện thoại', l.thu_cung?.chu_nuoi?.so_dien_thoai || '—'],
+          cn.value.trim() ? ['Cân nặng', cn.value.trim() + ' kg'] : null,
+          nd.value.trim() ? ['Nhiệt độ', nd.value.trim() + ' °C'] : null,
+          ['Chẩn đoán', cd.value.trim() || '—'],
+          gc.value.trim() ? ['Dặn dò', gc.value.trim()] : null
+        ], [{ten:'Tên thuốc'}, {ten:'SL',so:true}, {ten:'Liều dùng'}],
+        dong.length ? dong.map(o => [tenThuoc(o.sel.value), String(o.sl.value), o.ld.value.trim()]) : [['Không kê đơn thuốc', '—', '—']],
+        []);
+      }},'In phiếu / đơn thuốc'),
       el('div',{class:'nho',style:'font-size:13px;color:var(--xam);max-width:420px'},'Lịch hẹn chuyển sang "Đã hoàn thành". Không sửa được đơn sau khi thu ngân lập hóa đơn.')),
     ...(tiem ? [tiem] : []));
   if (hienTai && hienTai.don_thuoc && hienTai.don_thuoc.length) hienTai.don_thuoc.forEach(themDong);
