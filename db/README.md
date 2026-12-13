@@ -10,7 +10,7 @@ PostgreSQL trên Supabase. Toàn bộ nghiệp vụ và phân quyền nằm ở 
 | `02_logic.sql` | Hàm hỗ trợ, 30 hàm nghiệp vụ (RPC) gọi được từ trình duyệt, view, trigger, phân quyền thực thi hàm |
 | `03_rls.sql` | Bật RLS, quyền theo bảng/cột, chính sách theo vai trò |
 | `04_storage.sql` | Bucket `avatar-bac-si` và `anh-bai-viet` cùng chính sách Storage |
-| `patches/05_mfa_admin.sql` – `15_hoat_dong.sql` | Các bản vá cho CSDL đã cài trước (bản cài mới đã được gộp sẵn trong `01`–`04`) |
+| `patches/05_mfa_admin.sql` – `16_ra_soat_bao_mat_va_hieu_nang.sql` | Các bản vá cho CSDL đã cài trước (bản cài mới đã được gộp sẵn trong `01`–`04`) |
 | `test/` | Stub Supabase và các script thử cục bộ |
 
 ## Cài lên Supabase
@@ -121,3 +121,4 @@ Lỗi nghiệp vụ có dạng `MA_LOI: mô tả`; mã nằm trong `error.hint` 
 - `13_chuyen_khoan_qr.sql`: thông tin tài khoản nhận chuyển khoản cho mã VietQR trên hóa đơn (chạy sau 08, có thể chạy bất kỳ lúc nào; sau đó admin nhập 3 tham số `ck_*` ở trang Tham số).
 - `14_truc_tuyen.sql`: bật Supabase Realtime cho các bảng nghiệp vụ để giao diện cập nhật tức thời giữa các tài khoản (chạy sau 08, chạy lại nhiều lần được; bản cài mới đã có trong 02).
 - `15_hoat_dong.sql`: tạo hàm `hoat_dong_gan_day` cho trang Tổng quan và Nhật ký của admin (chạy sau 02, chạy lại nhiều lần được; bản cài mới đã có trong 02).
+- `16_ra_soat_bao_mat_va_hieu_nang.sql`: vá bảo mật (`cau_hinh_so`, `anh_dai_dien`, `nhat_ky`), chống deadlock `ke_don`, khóa `dat_lich`, chống mồ côi `xoa_tai_khoan`, tối ưu báo cáo doanh thu, `bigint` tiền tệ và chỉ mục (chạy lại nhiều lần được; bản cài mới đã có trong `01`–`02`).
