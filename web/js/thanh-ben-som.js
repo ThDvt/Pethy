@@ -32,6 +32,7 @@
     baiViet:[['path',{'d':'M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z'}],['path',{'d':'M14 2v5a1 1 0 0 0 1 1h5'}],['path',{'d':'M10 9H8'}],['path',{'d':'M16 13H8'}],['path',{'d':'M16 17H8'}]],
     sao:[['path',{'d':'M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z'}]],
     trai:[['rect',{'width':'18','height':'18','x':'3','y':'3','rx':'2'}],['path',{'d':'M9 3v18'}]],
+    khoa:[['path',{'d':'M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z'}],['circle',{'cx':'16.5','cy':'7.5','r':'.5','fill':'currentColor'}]],
     cham:[['circle',{'cx':'12','cy':'12','r':'10'}]]
   };
   // Chọn biểu tượng theo đường dẫn, để không phải sửa từng thực đơn.
@@ -85,8 +86,10 @@
     var ten = c.nguoi || c.ten || '';
     var av = dd('span', 'tb-av', (ten.trim().charAt(0) || '?').toUpperCase()); av.setAttribute('aria-hidden', 'true');
     var tt = dd('div', 'tb-tt'); tt.appendChild(dd('div', 'tb-tn', ten)); tt.appendChild(dd('div', 'tb-vt', c.ten || ''));
+    var doiMk = dd('button', 'tb-mk'); doiMk.type = 'button'; doiMk.title = 'Đổi mật khẩu'; doiMk.setAttribute('aria-label', 'Đổi mật khẩu');
+    doiMk.appendChild(svg('khoa')); doiMk.onclick = function(){ if (window.Pethy && Pethy.doiMatKhau) Pethy.doiMatKhau(); };
     var ra = dd('button', 'tb-ra dang-xuat'); ra.type = 'button'; ra.title = 'Đăng xuất'; ra.setAttribute('aria-label', 'Đăng xuất'); ra.appendChild(svg('ra')); ra.appendChild(dd('span', 'tb-ra-ch', 'Đăng xuất')); ra.onclick = raKhoi;
-    ng.appendChild(av); ng.appendChild(tt); ng.appendChild(ra); chan.appendChild(ng); tam.appendChild(chan); nav.appendChild(tam);
+    ng.appendChild(av); ng.appendChild(tt); ng.appendChild(doiMk); ng.appendChild(ra); chan.appendChild(ng); tam.appendChild(chan); nav.appendChild(tam);
 
     // Điện thoại: thanh dạng viên thuốc nổi ở đáy màn hình, chỉ có biểu tượng (tối đa 4 mục + nút "Thêm" mở danh sách đầy đủ có chữ và Đăng xuất).
     var muc = c.muc || [], chon = muc.slice(0, 4), iHien = -1;

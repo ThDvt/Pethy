@@ -123,5 +123,71 @@
     const chay = lan => { if (dangGo() && lan < 40) { setTimeout(() => chay(lan + 1), 1500); return; } cho = false; Promise.resolve().then(fn).catch(() => {}); };
     document.addEventListener('pethy:doi', e => { if (!ds.includes(e.detail.bang) || cho) return; cho = true; chay(0); });
   };
-  window.Pethy = { khiDoi, db, thuc, el, tt, tien, gio, homNay, TRANG_THAI, KHU, vaiTro, dangXuat, MAU, maSdt, xacNhan, matKhau };
+  // Hộp đổi mật khẩu cho người dùng đang đăng nhập (nhất là nhân viên mới được tạo bằng mật khẩu tạm).
+  function doiMatKhau(){
+    if (!db || !db.auth || typeof db.auth.updateUser !== 'function') {
+      return xacNhan('Đổi mật khẩu', 'Chức năng đổi mật khẩu chỉ hoạt động khi kết nối máy chủ thật.', 'Đóng', 'chinh');
+    }
+    const d = el('dialog',{class:'xac-nhan',style:'max-width:440px;width:calc(100% - 32px)'});
+    const mk1 = el('input',{id:'dmk-1',type:'password',autocomplete:'new-password',placeholder:'Tối thiểu 8 ký tự'});
+    const mk2 = el('input',{id:'dmk-2',type:'password',autocomplete:'new-password',placeholder:'Nhập lại mật khẩu mới'});
+    const loi = el('p',{class:'loi',role:'alert',hidden:true});
+    const okMsg = el('p',{class:'nho',role:'status',hidden:true,style:'color:#0F7B5A;font-weight:700'});
+    const dong = () => { d.close(); d.remove(); };
+    const luu = el('button',{class:'nut chinh',type:'button',onclick:async () => {
+      loi.hidden = true; okMsg.hidden = true;
+      const v1 = mk1.value, v2 = mk2.value;
+      if (v1.length < 8) { loi.textContent = 'Mật khẩu mới tối thiểu 8 ký tự.'; loi.hidden = false; mk1.focus(); return; }
+      if (v1 !== v2) { loi.textContent = 'Hai mật khẩu chưa giống nhau. Nhập lại cho khớp.'; loi.hidden = false; mk2.focus(); return; }
+      luu.disabled = true;
+      try {
+        const { error } = await db.auth.updateUser({ password: v1 });
+        if (error) {
+          loi.textContent = /same|different/i.test(error.message) ? 'Mật khẩu mới phải khác mật khẩu cũ.'
+            : /password/i.test(error.message) ? 'Mật khẩu chưa đủ mạnh. Dùng ít nhất 8 ký tự, có cả chữ và số.'
+            : 'Không đổi được mật khẩu. Vui lòng thử lại.';
+          loi.hidden = false; return;
+        }
+        mk1.value = ''; mk2.value = '';
+        okMsg.textContent = 'Đã đổi mật khẩu thành công.'; okMsg.hidden = false;
+        setTimeout(dong, 900);
+      } finally { luu.disabled = false; }
+    }}, 'Lưu mật khẩu');
+    d.append(
+      el('h2',{style:'margin:0 0 8px;font-size:20px'}, 'Đổi mật khẩu'),
+      el('p',{class:'ghi-chu',style:'margin:0 0 16px'}, 'Đặt mật khẩu mới cho tài khoản đang đăng nhập.'),
+      el('div',{class:'truong'}, el('label',{for:'dmk-1'}, 'Mật khẩu mới'), mk1),
+      el('div',{class:'truong'}, el('label',{for:'dmk-2'}, 'Nhập lại mật khẩu mới'), mk2),
+      loi, okMsg,
+      el('div',{style:'display:flex;gap:12px;justify-content:flex-end;margin-top:20px'},
+        el('button',{class:'nut phu',type:'button',onclick:dong}, 'Đóng'), luu));
+    d.addEventListener('cancel', ev => { ev.preventDefault(); dong(); });
+    document.body.append(d); matKhau(mk1); matKhau(mk2); d.showModal(); mk1.focus();
+  }
+
+  // Tạo phiếu in sạch bằng DOM (không dùng innerHTML/popup) rồi gọi window.print().
+  function inPhieu(tieuDe, thongTin, cot, dong, chan){
+    document.getElementById('pethy-phieu-in')?.remove();
+    const phieu = el('section',{id:'pethy-phieu-in',class:'phieu-in','aria-hidden':'true'},
+      el('div',{class:'pi-dau'},
+        el('div',{class:'pi-ten'}, 'PHÒNG KHÁM THÚ Y PETHY'),
+        el('div',{class:'pi-dc'}, 'Yên Vinh, Quang Minh, Hà Nội · ĐT: 0961 143 105')),
+      el('h1',{class:'pi-tieu'}, tieuDe),
+      el('div',{class:'pi-tt'}, ...(thongTin || []).filter(Boolean).map(([k, v]) =>
+        el('div',{class:'pi-dong'}, el('span',{class:'pi-k'}, k + ': '), el('span',{}, v)))),
+      el('table',{class:'pi-bang'},
+        el('thead',{}, el('tr',{}, ...(cot || []).map((c, i) => el('th',{class:c.so ? 'so' : ''}, c.ten || c)))),
+        el('tbody',{}, ...(dong || []).map(r => el('tr',{}, ...r.map((o, i) => el('td',{class:cot[i] && cot[i].so ? 'so' : ''}, o)))))),
+      ...(chan || []).filter(Boolean).map(c => el('div',{class:'pi-chan' + (c.dam ? ' dam' : '')},
+        el('span',{}, c.nhan), el('span',{class:c.so ? 'so' : ''}, c.giaTri))),
+      el('div',{class:'pi-ky'},
+        el('div',{}, el('div',{}, 'Khách hàng'), el('div',{class:'pi-ky-nho'}, '(Ký, ghi rõ họ tên)')),
+        el('div',{}, el('div',{}, 'Người lập phiếu'), el('div',{class:'pi-ky-nho'}, '(Ký, ghi rõ họ tên)'))));
+    document.body.append(phieu);
+    const don = () => { phieu.remove(); window.removeEventListener('afterprint', don); };
+    window.addEventListener('afterprint', don);
+    window.print();
+  }
+
+  window.Pethy = { khiDoi, db, thuc, el, tt, tien, gio, homNay, TRANG_THAI, KHU, vaiTro, dangXuat, doiMatKhau, inPhieu, MAU, maSdt, xacNhan, matKhau };
 })();

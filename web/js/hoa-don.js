@@ -20,7 +20,20 @@
           el('div',{class:'gt'}, tien(h.tong_tien))),
         el('div',{style:'padding:0 0 16px'}, ...(h.ct_hoa_don || []).map(c => el('div',{class:'hang',style:'padding:6px 0;border-bottom:0;font-size:14px'}, el('div',{class:'ten',style:'font-weight:400'}, c.mo_ta + (c.so_luong > 1 ? ' x ' + c.so_luong : '')), el('div',{class:'gt',style:'font-size:14px'}, tien(c.thanh_tien)))),
           ...(h.thanh_toan || []).map(t => el('div',{class:'hang nho',style:'padding:4px 0;border-bottom:0'}, el('div',{class:'ten',style:'font-weight:400'}, 'Đã trả ' + A.ngay(t.thoi_gian) + ', ' + PT[t.phuong_thuc]), el('div',{class:'gt',style:'font-size:14px'}, tien(t.so_tien)))),
-          h.trang_thai !== 'da_thanh_toan' ? el('div',{style:'font-weight:700;padding-top:8px'}, 'Còn lại ' + tien(h.tong_tien - da)) : null, ckCho));
+          h.trang_thai !== 'da_thanh_toan' ? el('div',{style:'font-weight:700;padding-top:8px'}, 'Còn lại ' + tien(h.tong_tien - da)) : null,
+          el('div',{style:'margin-top:10px'}, el('button',{class:'lien-ket',type:'button',onclick:() => {
+            Pethy.inPhieu('Hóa đơn dịch vụ', [
+              ['Thú cưng', h.lich_hen?.thu_cung?.ten || 'Thú cưng'],
+              ['Ngày lập', A.ngay(h.created_at)],
+              ['Trạng thái', TT[h.trang_thai] || h.trang_thai]
+            ], [{ten:'Nội dung'}, {ten:'SL',so:true}, {ten:'Thành tiền',so:true}],
+            (h.ct_hoa_don || []).map(c => [c.mo_ta, String(c.so_luong), tien(c.thanh_tien)]),
+            [
+              {nhan:'Tổng cộng', giaTri:tien(h.tong_tien), dam:true, so:true},
+              {nhan:'Đã thanh toán', giaTri:tien(da), so:true},
+              h.tong_tien > da ? {nhan:'Còn lại', giaTri:tien(h.tong_tien - da), dam:true, so:true} : null
+            ]);
+          }}, 'In hóa đơn')), ckCho));
     }) : [A.rong('Bạn chưa có hóa đơn nào.')]));
     $('vung').firstChild && ($('vung').style.cssText = 'margin-top:20px');
     if (r.count > ds.length) $('vung').after(el('p',{class:'nho',id:'hd-con'},'Đang hiển thị ' + ds.length + ' hóa đơn gần nhất trong tổng số ' + r.count + '.'));

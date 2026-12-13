@@ -31,10 +31,50 @@
       el('div',{style:'border-top:2px solid var(--muc)'}, ...(pets.length ? pets.map(p => el('div',{class:'hang'},
         el('div',{class:'ten'}, p.ten, el('div',{class:'nho',style:'font-weight:400'}, p.loai + ', ' + ngaySinh(p.ngay_sinh))),
         el('a',{class:'nut chinh',href:'/le-tan/dat-lich.html?thu_cung=' + encodeURIComponent(p.id)}, 'Đặt lịch'))) : [A.rong('Khách chưa có thú cưng nào.')])),
-      el('div',{style:'display:flex;justify-content:space-between;align-items:center;margin-top:20px'},
-        el('button',{class:'lien-ket',type:'button',onclick:() => themThuCung(c)}, 'Thêm thú cưng'),
+      el('div',{style:'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 16px;margin-top:20px'},
+        el('div',{style:'display:flex;flex-wrap:wrap;gap:16px;align-items:center'},
+          el('button',{class:'lien-ket',type:'button',onclick:() => themThuCung(c)}, 'Thêm thú cưng'),
+          el('button',{class:'lien-ket',type:'button',onclick:() => suaKhach(c)}, 'Sửa thông tin'),
+          !c.tai_khoan_id ? el('button',{class:'lien-ket',type:'button',onclick:() => gopKhach(c)}, 'Gộp vào tài khoản') : null),
         el('button',{class:'lien-ket',type:'button',onclick:() => $('hop').close()}, 'Đóng')));
     if (!$('hop').open) $('hop').showModal();
+  }
+
+  function suaKhach(c){
+    const ten = el('input',{id:'sk-t',value:c.ho_ten || '',maxlength:'80'});
+    const dt = el('input',{id:'sk-d',inputmode:'tel',value:c.so_dien_thoai || '',maxlength:'12'});
+    const dc = el('input',{id:'sk-a',value:c.dia_chi || '',maxlength:'200',placeholder:'Số nhà, phường, quận (không bắt buộc)'});
+    Pethy.maSdt(dt);
+    A.hop('Sửa thông tin khách', 'Cập nhật hồ sơ của ' + c.ho_ten + '.',
+      [A.o('sk-t','Họ tên',ten), A.o('sk-d','Số điện thoại',dt), A.o('sk-a','Địa chỉ (không bắt buộc)',dc)],
+      'Lưu thay đổi', async () => {
+        const d = dt.value.replace(/[\s.]/g, '');
+        if (!ten.value.trim()) return 'Vui lòng nhập họ tên.';
+        if (!/^(\+84|0)[0-9]{9}$/.test(d)) return 'Số điện thoại không hợp lệ (ví dụ 0901234567).';
+        const moi = { ho_ten: ten.value.trim(), so_dien_thoai: d, dia_chi: dc.value.trim() || null };
+        const { error } = await db.from('chu_nuoi').update(moi).eq('id', c.id);
+        if (error) return 'Không cập nhật được thông tin khách.';
+        Object.assign(c, moi);
+        return null;
+      }, async () => { await tim(); await moKhach(c); });
+  }
+
+  async function gopKhach(c){
+    const r = await db.from('chu_nuoi').select('id,ho_ten,so_dien_thoai').not('tai_khoan_id', 'is', null).order('ho_ten').limit(100);
+    if (r.error) return A.baoLoi('Không tải được danh sách tài khoản đích.');
+    const dsTk = (r.data || []).filter(x => x.id !== c.id);
+    if (!dsTk.length) return A.baoLoi('Chưa có hồ sơ khách có tài khoản để gộp.');
+    // Đưa khách trùng số điện thoại lên đầu danh sách cho lễ tân dễ chọn.
+    dsTk.sort((a, b) => (b.so_dien_thoai === c.so_dien_thoai ? 1 : 0) - (a.so_dien_thoai === c.so_dien_thoai ? 1 : 0));
+    const sel = el('select',{id:'g-dich'}, ...dsTk.map(x => el('option',{value:x.id},
+      x.ho_ten + ' · ' + sdt(x.so_dien_thoai) + (x.so_dien_thoai === c.so_dien_thoai ? ' (trùng SĐT)' : ''))));
+    A.hop('Gộp hồ sơ khách trực tiếp',
+      'Toàn bộ thú cưng và lịch sử của "' + c.ho_ten + '" sẽ chuyển sang tài khoản đích, sau đó hồ sơ khách trực tiếp này được xóa.',
+      [A.o('g-dich','Chọn tài khoản đích',sel)], 'Gộp hồ sơ', async () => {
+        if (!sel.value) return 'Vui lòng chọn tài khoản đích.';
+        const { error } = await db.rpc('gop_chu_nuoi', { p_cu: c.id, p_moi: sel.value });
+        return error ? loiRpc(error) : null;
+      }, tim);
   }
 
   function themThuCung(c){

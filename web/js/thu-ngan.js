@@ -95,6 +95,22 @@
           if (error) { nutHuy.disabled = false; return ml(loiRpc(error)); }
           dong(); await tai(); }}, 'Hủy hóa đơn') : el('span'),
         el('div',{style:'display:flex;gap:16px;align-items:center'},
+          el('button',{class:'lien-ket',type:'button',onclick:() => {
+            const daThu = da(h);
+            Pethy.inPhieu('Hóa đơn dịch vụ', [
+              ['Thú cưng', h.lich_hen?.thu_cung?.ten || ''],
+              ['Ngày lập', ngay(h.created_at) + ' ' + gio(h.created_at)],
+              ['Khách hàng', h.lich_hen?.thu_cung?.chu_nuoi?.ho_ten || ''],
+              ['Điện thoại', h.lich_hen?.thu_cung?.chu_nuoi?.so_dien_thoai || '—'],
+              ['Trạng thái', TT[h.trang_thai] || h.trang_thai]
+            ], [{ten:'Nội dung'}, {ten:'SL',so:true}, {ten:'Đơn giá',so:true}, {ten:'Thành tiền',so:true}],
+            (h.ct_hoa_don || []).map(c => [c.mo_ta, String(c.so_luong), tien(c.don_gia), tien(c.thanh_tien)]),
+            [
+              {nhan:'Tổng cộng', giaTri:tien(h.tong_tien), dam:true, so:true},
+              {nhan:'Đã thanh toán', giaTri:tien(daThu), so:true},
+              h.tong_tien > daThu ? {nhan:'Còn lại', giaTri:tien(h.tong_tien - daThu), dam:true, so:true} : null
+            ]);
+          }}, 'In hóa đơn'),
           el('button',{class:'lien-ket',type:'button',onclick:dong}, 'Đóng'),
           thu ? el('button',{class:'nut chinh',type:'button',onclick:async ev => {
             ml(''); const v = Number(String(sotien.value).replace(/[.\s]/g, ''));
