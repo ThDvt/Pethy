@@ -306,6 +306,7 @@ img.bv-bia{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cov
 
 /* trợ lý ảo Pethy (chatbot) */
 .cb-nut{position:fixed;right:20px;bottom:20px;z-index:45;width:56px;height:56px;border-radius:50%;border:2px solid var(--muc);background:var(--nhan);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:4px 4px 0 var(--muc);transition:transform .2s,background-color .2s}
+.cb-nut[hidden]{display:none}
 .cb-nut:hover{transform:translate(-2px,-2px);background:var(--nhan-dam)}
 .cb-hop{position:fixed;right:20px;bottom:88px;z-index:45;width:min(380px,calc(100vw - 24px));max-height:min(540px,calc(100vh - 120px));background:#fff;border:2px solid var(--muc);border-radius:22px;box-shadow:6px 6px 0 var(--muc);display:flex;flex-direction:column;overflow:hidden}
 .cb-hop[hidden]{display:none}
