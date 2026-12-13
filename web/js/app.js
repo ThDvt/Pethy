@@ -8,6 +8,11 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
   }) : null;
 
+  const URL_HOP_LE = u => {
+    const s = String(u).trim();
+    if (!s || s.startsWith('#') || (s.startsWith('/') && !s.startsWith('//')) || s.startsWith('./') || s.startsWith('../')) return true;
+    return /^(https?:|blob:|data:image\/)/i.test(s);
+  };
   // Dựng phần tử bằng textContent, không bao giờ chèn HTML từ dữ liệu.
   function el(tag, thuocTinh, ...con){
     const e = document.createElement(tag);
@@ -15,6 +20,7 @@
       if (v === null || v === undefined || v === false) continue;
       if (k === 'class') e.className = v;
       else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+      else if (/^(href|src|action|formaction)$/i.test(k) && !URL_HOP_LE(v)) continue;
       else e.setAttribute(k, v === true ? '' : v);
     }
     for (const c of con.flat()) if (c !== null && c !== undefined && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));

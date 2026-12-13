@@ -193,6 +193,19 @@ SELECT t.bang('diem bac si bo qua danh gia da an', $$SELECT coalesce(sum(so_danh
 RESET ROLE;
 SELECT t.bang('nhat ky ghi lai viec an danh gia', $$SELECT count(*)::text FROM nhat_ky WHERE bang_tac_dong='danh_gia' AND hanh_dong='sua'$$, '2');
 
+-- ===== (7) RÀ SOÁT BỔ SUNG: CAU_HINH_SO, NHAT_KY, ANH_DAI_DIEN =====
+SET ROLE anon; SELECT t.as_('');
+SELECT t.bang('anon khong doc duoc cau_hinh noi bo qua cau_hinh_so', $$SELECT cau_hinh_so('canh_bao_han_dung_ngay', 0)::text$$, '0');
+RESET ROLE;
+SET ROLE authenticated; SELECT t.as_(:a1);
+SELECT t.bang('nhat_ky khong lo chan_doan trong gia_tri_moi cua ho_so_kham',
+  $$SELECT count(*)::text FROM nhat_ky WHERE bang_tac_dong='ho_so_kham' AND (gia_tri_moi ? 'chan_doan' OR gia_tri_cu ? 'chan_doan')$$, '0');
+SELECT t.as_(:bs1);
+SELECT t.loi('bac_si khong luu anh_dai_dien bang duong dan gia mao qua query string',
+  format($$UPDATE ho_so_bac_si SET anh_dai_dien = 'https://x.example/storage/v1/object/public/avatar-bac-si/00000000-0000-0000-0000-000000000001/a.jpg?/avatar-bac-si/%s/' WHERE tai_khoan_id = %L$$, :bs1, :bs1),
+  '23514');
+RESET ROLE;
+
 \echo ---KET QUA---
 SELECT CASE WHEN ok THEN 'PASS' ELSE 'FAIL' END AS kq, ten, chi_tiet FROM t.kq WHERE NOT ok ORDER BY 1;
 SELECT count(*) FILTER (WHERE ok) AS pass, count(*) FILTER (WHERE NOT ok) AS fail FROM t.kq;

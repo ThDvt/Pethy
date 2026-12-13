@@ -32,13 +32,15 @@
       el('div',{class:'ct'}, el('div',{}, el('span',{class:'ten'}, l.thu_cung?.ten), ', ' + (l.thu_cung?.chu_nuoi?.ho_ten || '')), el('div',{class:'nho'}, l.dich_vu?.ten + ', ' + ngay(l.thoi_gian) + ' ' + gio(l.thoi_gian))),
       el('button',{class:'nut chinh',type:'button',onclick:async ev => {
         const nutBam = ev.currentTarget; nutBam.disabled = true; baoLoi('');
-        const r = await db.rpc('lap_hoa_don', { p_lich: l.id });
-        if (r.error) { baoLoi(loiRpc(r.error)); await tai(); return; }
-        await tai();
-        // Danh sách vừa tải có thể chưa kịp có hóa đơn mới (tải chồng nhau): nếu thiếu thì đọc thẳng hóa đơn đó để luôn mở được.
-        let moi = lastHd.find(x => x.id === r.data);
-        if (!moi) { const g = await db.from('hoa_don').select(CHON_HD).eq('id', r.data).limit(1); moi = g.data && g.data[0]; }
-        if (moi) moHoaDon(moi);
+        try {
+          const r = await db.rpc('lap_hoa_don', { p_lich: l.id });
+          if (r.error) { baoLoi(loiRpc(r.error)); await tai(); return; }
+          await tai();
+          // Danh sách vừa tải có thể chưa kịp có hóa đơn mới (tải chồng nhau): nếu thiếu thì đọc thẳng hóa đơn đó để luôn mở được.
+          let moi = lastHd.find(x => x.id === r.data);
+          if (!moi) { const g = await db.from('hoa_don').select(CHON_HD).eq('id', r.data).limit(1); moi = g.data && g.data[0]; }
+          if (moi) moHoaDon(moi);
+        } finally { nutBam.disabled = false; }
       }}, 'Lập hóa đơn'))) : [rong('Không có lịch nào đang chờ lập hóa đơn.')]);
 
     const dongHd = h => el('div',{class:'hang'},

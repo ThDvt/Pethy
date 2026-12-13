@@ -6,7 +6,7 @@ Bộ kiểm thử dùng Playwright (thư mục `e2e/`), chạy trên GitHub Acti
 
 | Phần | Chạy ở đâu | Làm gì |
 |---|---|---|
-| Giao diện với Supabase cục bộ (`e2e/tests/`, 17 file) | Máy chủ tĩnh cục bộ trong Actions, nối vào **Supabase cục bộ tạm thời** | Xem bảng "Các nhóm kịch bản" bên dưới |
+| Giao diện với Supabase cục bộ (`e2e/tests/`, 28 file) | Máy chủ tĩnh cục bộ trong Actions, nối vào **Supabase cục bộ tạm thời** | Xem bảng "Các nhóm kịch bản" bên dưới |
 | Bản đang chạy (`e2e/prod/`) | Bản đã triển khai trên Cloudflare, **chỉ đọc** | Trang tải được, tiêu đề bảo mật (CSP), dữ liệu công khai hiện, khu nhân viên đưa khách về đăng nhập |
 
 Lần chạy gần nhất trên nhánh chính cho **130 lượt kiểm thử đạt** (một kịch bản chạy trên nhiều trình duyệt thì tính nhiều lượt), có thể thêm một vài lượt chập chờn tự đạt khi chạy lại. Con số này đếm lượt chạy, không phải số lỗi đã loại trừ.

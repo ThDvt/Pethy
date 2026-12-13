@@ -72,7 +72,6 @@
 
   async function luu(ev){
     const nutBam = ev.currentTarget; nutBam.disabled = true; baoLoi('');
-    const btn = ev.currentTarget;
     try {
       const canNang = so(cn.value), nhietDo = so(nd.value);
       if (!cd.value.trim()) return baoLoi('Vui lòng nhập chẩn đoán.');
@@ -87,7 +86,7 @@
         if (b.error) return baoLoi('Đã lưu hồ sơ khám nhưng chưa lưu được đơn thuốc: ' + loiRpc(b.error));
       }
       thongBao('Đã lưu'); location.href = '/bac-si/';
-    } finally { btn.disabled = false; }
+    } finally { nutBam.disabled = false; }
   }
 
   const tiem = laTiem ? (() => {

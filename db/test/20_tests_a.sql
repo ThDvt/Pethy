@@ -299,7 +299,7 @@ SELECT t.set('Lfar', dat_lich(t.u('pet1'), t.u('b1'), t.u('dv_kham'), t.slot(40,
 SELECT t.kt('Lễ tân đặt hộ: tự xác nhận và ghi người xác nhận',
   t.dem('lich_hen', format($$id = %L AND trang_thai = 'da_xac_nhan' AND nguoi_xac_nhan_id = %L$$, t.get('Lfar'), t.get('le_tan'))) = 1);
 SELECT t.kt('Lễ tân không bị giới hạn đặt trước 30 ngày', t.dem('lich_hen', format('id = %L', t.get('Lfar'))) = 1);
-SELECT t.set('Ltiem', dat_lich(t.u('pet1'), t.u('b2'), t.u('dv_tiem'), t.slot(3, 2), t.u('vc'), NULL)::text);
+SELECT t.set('Ltiem', dat_lich(t.u('pet1'), t.u('b2'), t.u('dv_tiem'), t.slot(3, 3), t.u('vc'), NULL)::text);
 SELECT t.kt('Lịch tiêm lưu đúng vaccine',
   t.dem('lich_hen', format('id = %L AND vaccine_id = %L', t.get('Ltiem'), t.get('vc'))) = 1);
 

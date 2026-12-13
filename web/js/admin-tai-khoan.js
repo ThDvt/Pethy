@@ -36,7 +36,8 @@
         const captchaToken = cap.lay();
         if (cap.bat && !captchaToken) return 'Đợi ô kiểm tra "không phải robot" hoàn tất rồi bấm lại.';
         let id;
-        if (window.supabase && window.PETHY_CONFIG && window.PETHY_CONFIG.SUPABASE_URL && !location.search.includes("mau=1")) {
+        if (!/[?&]mau=1/.test(location.search)) {
+          if (!window.supabase || !window.PETHY_CONFIG || !window.PETHY_CONFIG.SUPABASE_URL) return 'Hệ thống chưa cấu hình kết nối máy chủ.';
           const c = window.supabase.createClient(window.PETHY_CONFIG.SUPABASE_URL, window.PETHY_CONFIG.SUPABASE_ANON_KEY, { auth:{ persistSession:false, autoRefreshToken:false, detectSessionInUrl:false, storageKey:'pethy-tao-nv' } });
           const r = await Promise.race([c.auth.signUp({ email, password: mk.value, options:{ captchaToken, data:{ ho_ten: hoTen } } }),
             new Promise(x => setTimeout(() => x({ error:{ message:'qua-lau' } }), 20000))]);
