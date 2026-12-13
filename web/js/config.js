@@ -9,5 +9,5 @@ window.PETHY_CONFIG = {
   // URL proxy gọi AI (ví dụ: "/api/chatbot" nếu dùng Cloudflare Pages Function, hoặc
   // "https://xxspygmpbbfzifiyulpr.supabase.co/functions/v1/chatbot" nếu dùng Supabase Edge Function).
   // Để trống thì chatbot tự động dùng chế độ tra cứu nhanh dữ liệu phòng khám.
-  CHATBOT_URL: ""
+  CHATBOT_URL: "https://xxspygmpbbfzifiyulpr.supabase.co/functions/v1/chatbot"
 };
