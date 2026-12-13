@@ -322,6 +322,16 @@ CREATE TABLE gioi_han_goi (
 );
 CREATE INDEX idx_gioi_han_goi ON gioi_han_goi (nguoi_dung_id, hanh_dong, thoi_gian DESC);
 
+-- Thống kê lượt hỏi và token AI của chatbot theo ngày (chỉ service_role ghi, chỉ admin đọc).
+CREATE TABLE chatbot_thong_ke (
+  ngay          date PRIMARY KEY,
+  so_luot       integer NOT NULL DEFAULT 0 CHECK (so_luot >= 0),
+  prompt_tokens bigint NOT NULL DEFAULT 0 CHECK (prompt_tokens >= 0),
+  output_tokens bigint NOT NULL DEFAULT 0 CHECK (output_tokens >= 0),
+  total_tokens  bigint NOT NULL DEFAULT 0 CHECK (total_tokens >= 0),
+  cap_nhat_luc  timestamptz NOT NULL DEFAULT now()
+);
+
 -- ---------------------------------------------------------------------
 -- NHÓM 6: TRAO ĐỔI NỘI BỘ (nhân viên <-> admin, chỉ văn bản)
 -- Mỗi nhân viên (không phải admin, không phải chủ nuôi) có một luồng trò chuyện

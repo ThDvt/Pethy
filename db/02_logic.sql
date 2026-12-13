@@ -1667,3 +1667,27 @@ GRANT EXECUTE ON FUNCTION
   gui_danh_gia(uuid, integer, text),
   an_hien_danh_gia(uuid, boolean)
   TO authenticated;
+
+-- Ghi nhận lượt hỏi & số token Gemini đã dùng theo ngày (chỉ Edge Function / service_role được gọi).
+CREATE FUNCTION ghi_thong_ke_chatbot(p_prompt integer, p_output integer, p_total integer) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+  INSERT INTO chatbot_thong_ke (ngay, so_luot, prompt_tokens, output_tokens, total_tokens, cap_nhat_luc)
+  VALUES (
+    hom_nay(),
+    1,
+    greatest(coalesce(p_prompt, 0), 0),
+    greatest(coalesce(p_output, 0), 0),
+    greatest(coalesce(p_total, 0), 0),
+    now()
+  )
+  ON CONFLICT (ngay) DO UPDATE SET
+    so_luot       = chatbot_thong_ke.so_luot + 1,
+    prompt_tokens = chatbot_thong_ke.prompt_tokens + EXCLUDED.prompt_tokens,
+    output_tokens = chatbot_thong_ke.output_tokens + EXCLUDED.output_tokens,
+    total_tokens  = chatbot_thong_ke.total_tokens + EXCLUDED.total_tokens,
+    cap_nhat_luc  = now();
+END
+$$;
+REVOKE EXECUTE ON FUNCTION ghi_thong_ke_chatbot(integer, integer, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION ghi_thong_ke_chatbot(integer, integer, integer) TO service_role;

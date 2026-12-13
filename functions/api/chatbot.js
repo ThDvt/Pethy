@@ -76,5 +76,20 @@ export async function onRequestPost(context) {
   const data = await r.json();
   const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
   if (!reply) return new Response(JSON.stringify({ error: 'Không nhận được phản hồi từ AI.' }), { status: 502, headers: JSON_HDR });
+
+  const u = data?.usageMetadata || {};
+  if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+    try {
+      await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/ghi_thong_ke_chatbot`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` },
+        body: JSON.stringify({
+          p_prompt: Number(u.promptTokenCount) || 0,
+          p_output: Number(u.candidatesTokenCount) || 0,
+          p_total: Number(u.totalTokenCount) || 0
+        })
+      });
+    } catch (_) {}
+  }
   return new Response(JSON.stringify({ reply, mode: 'ai' }), { status: 200, headers: JSON_HDR });
 }

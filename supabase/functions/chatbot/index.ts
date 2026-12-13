@@ -99,5 +99,21 @@ Deno.serve(async (req) => {
   const data = await r.json();
   const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
   if (!reply) return new Response(JSON.stringify({ error: 'Không nhận được phản hồi từ AI.' }), { status: 502, headers });
+
+  const u = data?.usageMetadata || {};
+  const sbUrl = Deno.env.get('SUPABASE_URL'), sbSvc = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (sbUrl && sbSvc) {
+    try {
+      await fetch(`${sbUrl}/rest/v1/rpc/ghi_thong_ke_chatbot`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: sbSvc, Authorization: `Bearer ${sbSvc}` },
+        body: JSON.stringify({
+          p_prompt: Number(u.promptTokenCount) || 0,
+          p_output: Number(u.candidatesTokenCount) || 0,
+          p_total: Number(u.totalTokenCount) || 0
+        })
+      });
+    } catch (_) { /* không chặn phản hồi của khách nếu ghi thống kê lỗi */ }
+  }
   return new Response(JSON.stringify({ reply, mode: 'ai' }), { status: 200, headers });
 });

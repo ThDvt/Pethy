@@ -84,7 +84,7 @@ UPDATE cau_hinh SET gia_tri='false' WHERE khoa='che_do_bao_tri';
 SELECT t.bang('moi bang public deu bat RLS (liet ke bang thieu)',
   $$SELECT coalesce(string_agg(c.relname, ',' ORDER BY c.relname),'') FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p') AND NOT c.relrowsecurity$$,'');
 SELECT t.bang('so bang public (dem de phat hien bang moi)',
-  $$SELECT count(*)::text FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p')$$,'25');
+  $$SELECT count(*)::text FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p')$$,'26');
 SELECT t.bang('khach (anon) chi co quyen voi 5 doi tuong cong khai',
   $$SELECT coalesce(string_agg(c.relname, ',' ORDER BY c.relname),'') FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p','v','m') AND (has_any_column_privilege('anon', c.oid, 'SELECT,INSERT,UPDATE,REFERENCES') OR has_table_privilege('anon', c.oid, 'DELETE,TRUNCATE,TRIGGER'))$$,
   'bac_si_cong_khai,bai_viet,cau_hinh,danh_gia_cong_khai,dich_vu');
