@@ -81,6 +81,7 @@
     const ten = el('input',{id:'p-t',placeholder:'Ví dụ: Mít',maxlength:'60'}), loai = el('input',{id:'p-l',maxlength:'40',placeholder:'Chó, mèo, thỏ...'}), ns = el('input',{id:'p-n',type:'date',max:A.homNay()});
     A.hop('Thêm thú cưng', 'Khách: ' + c.ho_ten, [A.o('p-t','Tên',ten), A.o('p-l','Loài',loai), A.o('p-n','Ngày sinh (nếu biết)',ns)], 'Thêm', async () => {
       if (!ten.value.trim() || !loai.value.trim()) return 'Vui lòng nhập tên và loài.';
+      if (ns.value && ns.value > A.homNay()) return 'Ngày sinh không thể ở tương lai.';
       const { error } = await db.from('thu_cung').insert({ chu_nuoi_id: c.id, ten: ten.value.trim(), loai: loai.value.trim(), ngay_sinh: ns.value || null });
       return error ? 'Không thêm được thú cưng. Vui lòng kiểm tra lại.' : null; }, () => moKhach(c));
   }

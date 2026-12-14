@@ -96,7 +96,7 @@
     const sl = el('input',{id:'d-s',inputmode:'numeric',class:'so',value:x.ton}), ld = el('input',{id:'d-l',maxlength:'200',placeholder:'Ví dụ: kiểm kê thiếu 2 hộp'});
     khung('Điều chỉnh tồn kho', [o('d-s','Số lượng thực tế đếm được',sl), o('d-l','Lý do (bắt buộc)',ld)], 'Lưu điều chỉnh', async () => {
       const n = Number(sl.value);
-      if (!Number.isInteger(n) || n < 0) return 'Số lượng phải là số nguyên không âm.'; if (!ld.value.trim()) return 'Vui lòng ghi lý do điều chỉnh.';
+      if (!sl.value.trim() || !Number.isInteger(n) || n < 0) return 'Số lượng phải là số nguyên không âm.'; if (!ld.value.trim()) return 'Vui lòng ghi lý do điều chỉnh.';
       const { error } = await db.rpc('dieu_chinh_kho', { p_lo: x.lo_thuoc_id, p_so_luong_moi: n, p_ly_do: ld.value.trim() });
       return error ? loiRpc(error) : null;
     }, t.ten + ', lô ' + x.so_lo + ', hiện còn ' + x.ton + '. Việc điều chỉnh được ghi lại trong lịch sử.');
@@ -110,7 +110,7 @@
     khung('Thêm thuốc mới', [o('t-t','Tên',ten), o('t-l','Loại',loai), o('t-d','Đơn vị',dv), o('t-g','Giá bán (đ)',gia), o('t-n','Báo sắp hết khi tồn còn từ',nguong)], 'Thêm', async () => {
       const g = Number(gia.value), n = Number(nguong.value);
       if (!ten.value.trim() || !dv.value.trim()) return 'Vui lòng nhập tên và đơn vị.';
-      if (!Number.isInteger(g) || g < 0) return 'Giá bán phải là số nguyên không âm.'; if (!Number.isInteger(n) || n < 0) return 'Ngưỡng cảnh báo phải là số nguyên không âm.';
+      if (!gia.value.trim() || !Number.isInteger(g) || g < 0) return 'Giá bán phải là số nguyên không âm.'; if (!nguong.value.trim() || !Number.isInteger(n) || n < 0) return 'Ngưỡng cảnh báo phải là số nguyên không âm.';
       const { data, error } = await db.from('thuoc').insert({ ten: ten.value.trim(), loai: loai.value, don_vi: dv.value.trim(), gia_ban: g, nguong_canh_bao: n }).select('id').maybeSingle();
       if (!error && data) moi = data.id;
       return error ? (error.code === '23505' ? 'Thuốc này đã có trong danh mục.' : 'Không thêm được thuốc. Vui lòng kiểm tra lại thông tin.') : null;
