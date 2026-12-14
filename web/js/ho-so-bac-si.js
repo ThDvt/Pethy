@@ -63,8 +63,17 @@
         if (up.error) return /bucket/i.test(up.error.message || '') ? 'Chưa có kho ảnh. Chạy db/04_storage.sql trong Supabase rồi thử lại.' : 'Không tải được ảnh lên. Thử ảnh khác hoặc thử lại sau.';
         cot.anh_dai_dien = db.storage.from(KHO_ANH).getPublicUrl(duongMoi).data.publicUrl;
       } else if (xoaAnh) cot.anh_dai_dien = null;
-      const { error } = await db.from('ho_so_bac_si').update(cot).eq('tai_khoan_id', tk.id);
-      if (error) { if (duongMoi) await db.storage.from(KHO_ANH).remove([duongMoi]); return 'Không lưu được hồ sơ.'; }
+      const upd = await db.from('ho_so_bac_si').update(cot).eq('tai_khoan_id', tk.id).select('tai_khoan_id');
+      let err = upd.error;
+      if (!err && (!upd.data || !upd.data.length)) {
+        const ins = await db.from('ho_so_bac_si').insert({ tai_khoan_id: tk.id, ...cot });
+        err = ins.error;
+        if (err) {
+          if (duongMoi) await db.storage.from(KHO_ANH).remove([duongMoi]);
+          return 'Chưa có bản ghi hồ sơ bác sĩ. Hãy nhờ quản trị viên mở Hồ sơ và bấm Lưu một lần.';
+        }
+      }
+      if (err) { if (duongMoi) await db.storage.from(KHO_ANH).remove([duongMoi]); return 'Không lưu được hồ sơ.'; }
       const cuDuong = duongCu(cu, tk.id);
       if (cuDuong && (anhMoi || xoaAnh)) { try { await db.storage.from(KHO_ANH).remove([cuDuong]); } catch (e) {} }
       return null; }, lamMoi);

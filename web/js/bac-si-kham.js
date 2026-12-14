@@ -91,7 +91,7 @@
 
   const tiem = laTiem ? (() => {
     const vc = el('select',{id:'vc'}, el('option',{value:''},'Chọn vaccine'), vaccines.map(v => el('option',{value:v.id,selected: v.id === l.vaccine_id}, v.ten)));
-    const nt = el('input',{id:'nt',type:'date',min:new Date(Date.now()+864e5).toISOString().slice(0,10)});
+    const nt = el('input',{id:'nt',type:'date',min:new Date(Date.now()+864e5).toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'})});
     const nut = el('button',{class:'nut chinh',type:'button',onclick:async ev => {
       baoLoi(''); if (!vc.value) return baoLoi('Vui lòng chọn vaccine.');
       const nutBam = ev.currentTarget; nutBam.disabled = true;

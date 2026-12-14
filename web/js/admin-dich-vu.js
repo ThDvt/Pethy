@@ -28,7 +28,7 @@
   function them(){
     const ten = el('input',{id:'d-t',placeholder:'Ví dụ: Khám tổng quát',maxlength:'100'}), loai = el('select',{id:'d-l'}, Object.entries(LOAI).map(([k, v]) => el('option',{value:k}, v))), gia = el('input',{id:'d-g',placeholder:'Ví dụ: 150000',inputmode:'numeric',class:'so'});
     A.hop('Thêm dịch vụ', 'Loại "Tiêm phòng" sẽ hiện khối ghi mũi tiêm ở trang khám của bác sĩ.', [A.o('d-t','Tên dịch vụ',ten), A.o('d-l','Loại',loai), A.o('d-g','Giá (đ)',gia)], 'Thêm', async () => {
-      const g = Number(gia.value); if (!ten.value.trim()) return 'Vui lòng nhập tên dịch vụ.'; if (!Number.isInteger(g) || g < 0) return 'Giá phải là số nguyên không âm.';
+      const g = Number(gia.value); if (!ten.value.trim()) return 'Vui lòng nhập tên dịch vụ.'; if (!gia.value.trim() || !Number.isInteger(g) || g < 0) return 'Giá phải là số nguyên không âm.';
       const { error } = await db.from('dich_vu').insert({ ten: ten.value.trim(), loai: loai.value, gia: g });
       return error ? (error.code === '23505' ? 'Tên dịch vụ đã tồn tại.' : 'Không thêm được dịch vụ.') : null; }, tai);
   }

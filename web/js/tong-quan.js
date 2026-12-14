@@ -32,7 +32,7 @@
   }
 
   async function taiTiem(){
-    const hom = new Date().toISOString().slice(0,10);
+    const hom = Pethy.homNay();
     const r = await db.from('mui_tiem').select('id,ngay_tiem_tiep,thu_cung(ten),thuoc(ten)')
       .not('ngay_tiem_tiep','is',null).gte('ngay_tiem_tiep', hom).order('ngay_tiem_tiep',{ascending:true}).limit(5);
     if (r.error || !r.data.length) { $('ds-tiem').replaceChildren(el('p',{class:'ghi-chu'}, r.error ? 'Không tải được.' : 'Chưa có mũi tiêm nào sắp đến hạn.')); return; }
